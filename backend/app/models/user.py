@@ -22,6 +22,7 @@ from sqlalchemy.orm import (
 
 if TYPE_CHECKING:
     from app.models.membership import OrganizationMembership
+    from app.models.refresh_token import RefreshToken
 
 
 class User(Base):
@@ -89,10 +90,18 @@ class User(Base):
         onupdate=func.now(),
     )
 
-    # ORM relationship
+    # Organization membership relationship
     memberships: Mapped[list["OrganizationMembership"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
+    )
+
+    # Refresh token relationship
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
+        back_populates="user",
+        cascade="save-update, merge, delete, delete-orphan",
         passive_deletes=True,
         lazy="raise",
     )
