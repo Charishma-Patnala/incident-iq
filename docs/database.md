@@ -221,3 +221,150 @@ after each test.
 Production and development schema changes must be
 managed through Alembic migrations.
 
+## Organization Membership Model
+
+Status: ORM model implemented.
+
+Permanent database migration is planned for Phase 2,
+Step 8.
+
+### Overview
+
+IncidentIQ uses a shared-database, shared-schema
+multi-tenant architecture.
+
+Users represent global identities, while organization
+memberships represent organization-specific access.
+
+A user may belong to multiple organizations with
+different roles.
+
+### Organization Memberships Table
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| user_id | UUID | Foreign key, not null |
+| organization_id | UUID | Foreign key, not null |
+| role | VARCHAR(20) | Not null, default viewer |
+| created_at | TIMESTAMPTZ | Not null, default now() |
+
+### Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    USERS ||--o{ ORGANIZATION_MEMBERSHIPS : has
+    ORGANIZATIONS ||--o{ ORGANIZATION_MEMBERSHIPS : contains
+
+    USERS {
+        uuid id PK
+        string email UK
+        string full_name
+        string password_hash
+        boolean is_active
+    }
+
+    ORGANIZATIONS {
+        uuid id PK
+        string name
+        string slug UK
+    }
+
+    ORGANIZATION_MEMBERSHIPS {
+        uuid id PK
+        uuid user_id FK
+        uuid organization_id FK
+        string role
+        datetime created_at
+    }
+```
+
+### Supported Roles
+
+- admin
+- manager
+- engineer
+- viewer
+
+The default role is viewer, following the principle
+of least privilege.
+
+Role permissions will be defined separately.
+
+### Database Constraints
+
+- uq_memberships_user_organization:
+  prevents duplicate memberships.
+
+- ck_memberships_role:
+  restricts membership roles to supported values.
+
+- fk_memberships_user_id:
+  requires an existing user.
+
+- fk_memberships_organization_id:
+  requires an existing organization.
+
+### Indexing Strategy
+
+The composite unique constraint provides an index
+on user_id and organization_id.
+
+A separate index on organization_id supports
+organization-scoped member queries.
+
+### Relationship Strategy
+
+The association object pattern is used because the
+relationship contains additional attributes,
+including role and creation timestamp.
+
+Bidirectional SQLAlchemy relationships are configured
+using back_populates.
+
+Implicit relationship loading is disabled using
+lazy="raise".
+
+Related objects should be loaded explicitly using
+appropriate eager-loading strategies.
+
+### Deletion Strategy
+
+Deleting a user removes dependent memberships.
+
+Deleting an organization removes dependent memberships.
+
+Deleting a membership does not delete its user or
+organization.
+
+Account deactivation is preferred over hard deletion
+for ordinary user lifecycle management.
+
+### Tenant Isolation
+
+Authorization must evaluate both user_id and
+organization_id.
+
+A user's role in one organization must never grant
+access to another organization.
+
+Database relationships provide referential integrity,
+but application-level authorization is still required.
+
+### Testing Strategy
+
+Membership tests verify:
+
+- ORM model registration
+- Foreign key mappings
+- Composite uniqueness
+- Role normalization and validation
+- Database constraints
+- Many-to-many relationships
+- Explicit relationship loading
+- Cascade deletion
+- Organization-scoped queries
+
+Until permanent migrations are introduced,
+authentication tables are created inside isolated
+test transactions and rolled back after each test.

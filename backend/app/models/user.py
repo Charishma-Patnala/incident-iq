@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from app.database.base import Base
@@ -15,8 +16,12 @@ from sqlalchemy import (
 from sqlalchemy.orm import (
     Mapped,
     mapped_column,
+    relationship,
     validates,
 )
+
+if TYPE_CHECKING:
+    from app.models.membership import OrganizationMembership
 
 
 class User(Base):
@@ -84,6 +89,14 @@ class User(Base):
         onupdate=func.now(),
     )
 
+    # ORM relationship
+    memberships: Mapped[list["OrganizationMembership"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
+    )
+
     @validates("email")
     def normalize_email(
         self,
@@ -98,9 +111,7 @@ class User(Base):
             raise ValueError("Email cannot be blank")
 
         if len(normalized_email) > 254:
-            raise ValueError(
-                "Email cannot exceed 254 characters"
-            )
+            raise ValueError("Email cannot exceed 254 characters")
 
         return normalized_email
 
@@ -118,16 +129,11 @@ class User(Base):
             raise ValueError("Full name cannot be blank")
 
         if len(normalized_name) > 150:
-            raise ValueError(
-                "Full name cannot exceed 150 characters"
-            )
+            raise ValueError("Full name cannot exceed 150 characters")
 
         return normalized_name
 
     def __repr__(self) -> str:
         """Return a representation without sensitive credentials."""
 
-        return (
-            f"<User id={self.id!r} "
-            f"is_active={self.is_active!r}>"
-        )
+        return f"<User id={self.id!r} is_active={self.is_active!r}>"
