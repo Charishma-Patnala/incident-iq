@@ -345,3 +345,47 @@ IncidentIQ supports authentication of existing active users through a secure Log
 | Database verification tests | 35 passed |
 
 For API contracts, architecture, security controls and known limitations, see [Login API Documentation](docs/login-api.md).
+
+
+## Authentication — Refresh Token and Logout APIs
+
+IncidentIQ supports secure authentication session lifecycle management through refresh token rotation, replay detection and session family revocation.
+
+### Session Management Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/v1/auth/refresh` | Rotate refresh credentials and issue new tokens |
+| POST | `/api/v1/auth/logout` | Revoke an authentication session family |
+
+### Session Security Capabilities
+
+- Cryptographically secure opaque refresh tokens
+- SHA-256 refresh token storage
+- Single-use refresh token rotation
+- Refresh token replay detection
+- Compromised session family revocation
+- Independent authentication sessions
+- Absolute refresh session expiration
+- Idempotent logout
+- PostgreSQL row-level locking
+- Transactional session management
+- Generic authentication failure responses
+- Sensitive response cache prevention
+
+### Step 17 Verification
+
+| Metric | Result |
+|---|---:|
+| Refresh and logout tests | 88 passed |
+| Total project tests | 1,296 passed |
+| Overall statement coverage | 98% |
+| Repeated concurrency runs | 5/5 passed |
+| Repeated concurrency executions | 40/40 passed |
+| Database verification tests | 35 passed |
+| Residual test database records | 0 |
+| Schema drift | None detected |
+
+For API contracts, architecture, token lifecycle management, concurrency guarantees, testing and known limitations, see [Refresh Token and Logout API Documentation](docs/session-api.md).
+
+Previously issued access JWTs remain valid until expiration unless additional access token revocation controls are implemented.

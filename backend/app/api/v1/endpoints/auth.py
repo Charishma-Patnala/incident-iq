@@ -5,10 +5,19 @@ from app.core.exception_handlers import (
     NO_STORE_HEADERS,
     authentication_error_response,
 )
-from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest
+from app.schemas.auth import (
+    AuthResponse,
+    LoginRequest,
+    LogoutRequest,
+    LogoutResponse,
+    RefreshRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 from app.services.exceptions import (
     InvalidCredentialsError,
     InvalidRegistrationError,
+    InvalidSessionError,
     RegistrationConflictError,
 )
 from fastapi import APIRouter, Response, status
@@ -140,6 +149,105 @@ async def login(
         error_response.headers["WWW-Authenticate"] = "Bearer"
 
         return error_response
+
+    for name, value in NO_STORE_HEADERS.items():
+        response.headers[name] = value
+
+    return result
+
+
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Refresh an authentication session",
+    description=(
+        "Rotate an active refresh token and issue a new access token "
+        "and refresh token. The original session expiration is "
+        "preserved. Reuse of a previously rotated, unexpired token "
+        "revokes the corresponding session family."
+    ),
+    responses={
+        401: {
+            "model": ErrorResponse,
+            "description": "Invalid authentication session",
+            "headers": {
+                "WWW-Authenticate": {
+                    "description": "Authentication challenge",
+                    "schema": {
+                        "type": "string",
+                        "example": "Bearer",
+                    },
+                },
+            },
+        },
+        422: {
+            "model": ErrorResponse,
+            "description": "Invalid refresh request",
+        },
+        500: {
+            "model": ErrorResponse,
+            "description": "Unexpected server error",
+        },
+    },
+)
+async def refresh(
+    payload: RefreshRequest,
+    response: Response,
+    auth_service: AuthServiceDependency,
+) -> TokenResponse | JSONResponse:
+    """Rotate a refresh credential through the service layer."""
+
+    try:
+        result = await auth_service.refresh(payload)
+
+    except InvalidSessionError:
+        error_response = authentication_error_response(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_SESSION",
+            message="Invalid authentication session",
+        )
+
+        error_response.headers["WWW-Authenticate"] = "Bearer"
+
+        return error_response
+
+    for name, value in NO_STORE_HEADERS.items():
+        response.headers[name] = value
+
+    return result
+
+
+@router.post(
+    "/logout",
+    response_model=LogoutResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Revoke an authentication session",
+    description=(
+        "Revoke the refresh token family associated with the "
+        "submitted credential. Logout is idempotent and does not "
+        "disclose whether a session exists. Previously issued "
+        "access tokens may remain valid until expiration."
+    ),
+    responses={
+        422: {
+            "model": ErrorResponse,
+            "description": "Invalid logout request",
+        },
+        500: {
+            "model": ErrorResponse,
+            "description": "Unexpected server error",
+        },
+    },
+)
+async def logout(
+    payload: LogoutRequest,
+    response: Response,
+    auth_service: AuthServiceDependency,
+) -> LogoutResponse:
+    """Revoke an authentication session through the service layer."""
+
+    result = await auth_service.logout(payload)
 
     for name, value in NO_STORE_HEADERS.items():
         response.headers[name] = value
