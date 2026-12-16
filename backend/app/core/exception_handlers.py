@@ -1,0 +1,63 @@
+"""Safe HTTP exception handling for IncidentIQ."""
+
+import structlog
+from fastapi import Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+logger = structlog.get_logger()
+
+NO_STORE_HEADERS = {
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+}
+
+
+def authentication_error_response(
+    *,
+    status_code: int,
+    code: str,
+    message: str,
+) -> JSONResponse:
+    """Build a public error response without sensitive information."""
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "detail": {
+                "code": code,
+                "message": message,
+            }
+        },
+        headers=NO_STORE_HEADERS,
+    )
+
+
+async def request_validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Return validation errors without echoing submitted inputs."""
+
+    return authentication_error_response(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        code="VALIDATION_ERROR",
+        message="Request validation failed",
+    )
+
+
+async def internal_server_error_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    """Prevent unexpected exceptions from exposing internal details."""
+
+    logger.error(
+        "unhandled_application_error",
+        exception_type=type(exc).__name__,
+    )
+
+    return authentication_error_response(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        code="INTERNAL_SERVER_ERROR",
+        message="An unexpected error occurred",
+    )

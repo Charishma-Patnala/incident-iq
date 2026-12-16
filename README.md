@@ -206,6 +206,7 @@ python -m uvicorn app.main:app --reload
 | GET | / | Application information |
 | GET | /api/v1/health/live | Liveness check |
 | GET | /api/v1/health/ready | Readiness check |
+| POST | `/api/v1/auth/register` | Register a new user |
 
 ## Testing
 
@@ -293,7 +294,7 @@ hardening are planned for subsequent development phases.
 - [Refresh Token Security](docs/refresh-token-security.md)
 - [User Repository](docs/user-repository.md)
 - [Authentication Service](docs/authentication-service.md)
-
+- [Registration API](docs/registration-api.md)
 ## Development Status
 
 Phase 1: Backend Foundation

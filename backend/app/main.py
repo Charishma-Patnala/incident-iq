@@ -3,10 +3,15 @@ from contextlib import asynccontextmanager
 import structlog
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.exception_handlers import (
+    internal_server_error_handler,
+    request_validation_exception_handler,
+)
 from app.core.logging_config import configure_logging
 from app.database.session import engine
 from app.middleware.request_id import RequestIDMiddleware
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 
 configure_logging()
 
@@ -23,6 +28,7 @@ async def lifespan(app: FastAPI):
 
     try:
         yield
+
     finally:
         await engine.dispose()
         logger.info("application_stopped")
@@ -32,10 +38,19 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=("Enterprise Intelligent Incident Management Platform"),
-    debug=settings.debug,
+    debug=False,
     lifespan=lifespan,
 )
 
+app.add_exception_handler(
+    RequestValidationError,
+    request_validation_exception_handler,
+)
+
+app.add_exception_handler(
+    Exception,
+    internal_server_error_handler,
+)
 
 app.add_middleware(RequestIDMiddleware)
 

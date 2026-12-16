@@ -5,13 +5,16 @@ from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from app.api.dependencies.auth import get_auth_service
 from app.database.session import create_session_factory
+from app.main import app
 from app.models.user import User
 from app.schemas.auth import RegisterRequest
 from app.security.jwt import JWTService, get_jwt_service
 from app.security.password import PasswordService
 from app.services.auth import AuthenticationService
 from app.services.refresh_token import RefreshTokenService
+from httpx import ASGITransport, AsyncClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy import delete
@@ -163,3 +166,33 @@ def refresh_service(
         expire_days=7,
         clock=refresh_clock,
     )
+
+
+@pytest_asyncio.fixture
+async def registration_client(
+    auth14_context: AuthTestContext,
+) -> AsyncIterator[AsyncClient]:
+    """Provide an API client backed by the verified test database."""
+
+    async def override_auth_service() -> AuthenticationService:
+        return auth14_context.service
+
+    previous_overrides = app.dependency_overrides.copy()
+
+    app.dependency_overrides[get_auth_service] = override_auth_service
+
+    try:
+        transport = ASGITransport(
+            app=app,
+            raise_app_exceptions=False,
+        )
+
+        async with AsyncClient(
+            transport=transport,
+            base_url="http://test",
+        ) as client:
+            yield client
+
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)
