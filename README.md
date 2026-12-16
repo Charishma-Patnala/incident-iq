@@ -1,0 +1,303 @@
+# IncidentIQ
+
+Enterprise-Grade Intelligent Incident Management Platform
+
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
+![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED)
+![Tests](https://img.shields.io/badge/Tests-11%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-78%25-green)
+![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+
+## Overview
+
+IncidentIQ is an enterprise-style incident management platform
+designed to help engineering and operations teams monitor
+applications, identify operational issues, manage incidents,
+and improve system reliability.
+
+The platform is being developed incrementally using modern
+backend engineering practices, asynchronous programming,
+modular architecture, automated testing, and observability.
+
+## Problem Statement
+
+Modern distributed applications generate large volumes of
+operational events, logs, alerts, and metrics.
+
+Engineering teams need a centralized platform to:
+
+- Identify application failures.
+- Monitor service availability.
+- Manage operational incidents.
+- Reduce incident response time.
+- Maintain operational visibility.
+- Improve system reliability.
+
+IncidentIQ aims to address these challenges through a
+centralized incident management platform.
+
+## Current Features
+
+- Asynchronous REST API using FastAPI.
+- PostgreSQL database integration.
+- Asynchronous SQLAlchemy database engine.
+- Database migrations using Alembic.
+- Environment-based application configuration.
+- Structured JSON logging.
+- Request correlation using unique request IDs.
+- Application liveness and readiness endpoints.
+- Database failure handling.
+- Docker-based PostgreSQL infrastructure.
+- Automated unit and integration tests.
+- Code coverage reporting.
+- Ruff linting and formatting.
+- Initial organization database model.
+
+## Technology Stack
+
+| Category | Technology |
+|----------|------------|
+| Language | Python 3.12 |
+| Backend | FastAPI |
+| ASGI Server | Uvicorn |
+| Database | PostgreSQL 16 |
+| ORM | SQLAlchemy 2 |
+| Database Driver | asyncpg |
+| Migrations | Alembic |
+| Configuration | Pydantic Settings |
+| Logging | Structlog |
+| Infrastructure | Docker Compose |
+| Testing | Pytest |
+| Async Testing | Pytest Asyncio |
+| HTTP Testing | HTTPX |
+| Coverage | Pytest Cov |
+| Code Quality | Ruff |
+| Version Control | Git |
+
+## Architecture
+
+The backend follows a modular monolith architecture
+with clear separation of responsibilities.
+
+```mermaid
+flowchart TD
+    Client[API Client] --> API[FastAPI Application]
+    API --> Middleware[Request ID Middleware]
+    Middleware --> Router[API Router]
+    Router --> Health[Health Endpoints]
+    Health --> Engine[Async SQLAlchemy Engine]
+    Engine --> DB[(PostgreSQL)]
+    Middleware --> Logs[Structured JSON Logs]
+    Config[Application Settings] --> API
+    Config --> Engine
+    Alembic[Database Migrations] --> DB
+```
+
+## Project Structure
+
+```text
+incident-iq/
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── core/
+│   │   ├── database/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── repositories/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── workers/
+│   │   └── main.py
+│   ├── alembic/
+│   ├── tests/
+│   │   ├── unit/
+│   │   └── integration/
+│   ├── alembic.ini
+│   ├── pytest.ini
+│   └── requirements.txt
+├── docs/
+├── .env.example
+├── .gitignore
+├── docker-compose.yml
+├── pyproject.toml
+└── README.md
+```
+
+## Prerequisites
+
+- Python 3.12
+- Docker Desktop with Docker Compose
+- Git
+- A terminal or IDE
+
+## Local Development Setup
+
+### 1. Create a virtual environment
+
+From the project root:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+### 2. Install dependencies
+
+```bash
+python -m pip install --no-user -r backend/requirements.txt
+```
+
+### 3. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Update the database credentials and DATABASE_URL
+in the .env file.
+
+Ensure that the PostgreSQL credentials and database
+connection URL are consistent.
+
+Never commit the .env file to version control.
+
+### 4. Start PostgreSQL
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Wait until PostgreSQL becomes healthy.
+
+### 5. Apply database migrations
+
+```bash
+cd backend
+alembic upgrade head
+alembic current
+```
+
+### 6. Start the application
+
+From the backend directory:
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+## API Documentation
+
+| Resource | URL |
+|----------|-----|
+| Application | http://127.0.0.1:8000/ |
+| Swagger UI | http://127.0.0.1:8000/docs |
+| ReDoc | http://127.0.0.1:8000/redoc |
+| OpenAPI Schema | http://127.0.0.1:8000/openapi.json |
+
+## Available Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | / | Application information |
+| GET | /api/v1/health/live | Liveness check |
+| GET | /api/v1/health/ready | Readiness check |
+
+## Testing
+
+Run from the backend directory:
+
+```bash
+python -m pytest
+```
+
+Run unit tests:
+
+```bash
+python -m pytest -m unit
+```
+
+Run integration tests:
+
+```bash
+python -m pytest -m integration
+```
+
+Generate coverage:
+
+```bash
+python -m pytest --cov=app --cov-report=term-missing
+```
+
+Generate HTML coverage:
+
+```bash
+python -m pytest --cov=app --cov-report=html
+```
+
+Database integration tests require a running PostgreSQL
+instance with the latest migrations applied.
+
+## Phase 1 Quality Baseline
+
+| Metric | Result |
+|--------|--------|
+| Automated Tests | 11 |
+| Passed Tests | 11 |
+| Failed Tests | 0 |
+| Statement Coverage | 78% |
+
+These results represent the initial Phase 1 testing baseline.
+
+## Code Quality
+
+Run from the project root:
+
+```bash
+python -m ruff check backend
+python -m ruff format --check backend
+```
+
+Apply supported fixes:
+
+```bash
+python -m ruff check backend --fix
+python -m ruff format backend
+```
+
+## Security Practices
+
+- Environment-based secret management.
+- Local environment files excluded from Git.
+- Database access restricted to localhost in development.
+- Separation of configuration and application logic.
+
+Authentication, authorization, and production security
+hardening are planned for subsequent development phases.
+
+## Documentation
+
+- [System Architecture](docs/architecture.md)
+- [API Reference](docs/api.md)
+- [Database Design](docs/database.md)
+- [Testing Strategy](docs/testing.md)
+- [Development Roadmap](docs/roadmap.md)
+
+## Development Status
+
+Phase 1: Backend Foundation
+
+The project is under active development. Incident management,
+authentication, monitoring, alerting, and intelligent anomaly
+detection are planned capabilities and are not yet implemented.
+
+## Author
+
+Developed as a backend engineering portfolio project
+demonstrating modern Python application development,
+system design, database integration, testing, and
+software engineering best practices.

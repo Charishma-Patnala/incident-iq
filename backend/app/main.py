@@ -1,0 +1,55 @@
+from contextlib import asynccontextmanager
+
+import structlog
+from app.api.v1.router import api_router
+from app.core.config import settings
+from app.core.logging_config import configure_logging
+from app.database.session import engine
+from app.middleware.request_id import RequestIDMiddleware
+from fastapi import FastAPI
+
+configure_logging()
+
+logger = structlog.get_logger()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info(
+        "application_started",
+        application=settings.app_name,
+        environment=settings.app_env,
+    )
+
+    try:
+        yield
+    finally:
+        await engine.dispose()
+        logger.info("application_stopped")
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description=("Enterprise Intelligent Incident Management Platform"),
+    debug=settings.debug,
+    lifespan=lifespan,
+)
+
+
+app.add_middleware(RequestIDMiddleware)
+
+app.include_router(
+    api_router,
+    prefix="/api/v1",
+)
+
+
+@app.get("/", tags=["Root"])
+async def root():
+    return {
+        "application": settings.app_name,
+        "version": settings.app_version,
+        "environment": settings.app_env,
+        "message": "IncidentIQ API is running",
+    }

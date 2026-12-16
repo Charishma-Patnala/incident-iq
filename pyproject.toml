@@ -1,0 +1,41 @@
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+addopts = "-v --strict-markers"
+
+markers = [
+    "unit: isolated unit tests",
+    "integration: tests involving application components",
+    "database: tests requiring PostgreSQL",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+    "htmlcov",
+    ".pytest_cache",
+    ".ruff_cache",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
