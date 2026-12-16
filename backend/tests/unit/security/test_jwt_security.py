@@ -792,3 +792,76 @@ def test_invalid_token_error_does_not_expose_token(
     assert sensitive_input not in str(error.value)
 
     assert str(error.value) == "Invalid access token"
+
+
+def test_defensive_uuid_validation():
+    """Reject non-string UUID values at the parser boundary."""
+    from app.security.jwt import get_jwt_service
+
+    service = get_jwt_service()
+
+    with pytest.raises(InvalidTokenError):
+        service._parse_uuid(123)
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    [None, True, [], {}],
+)
+def test_defensive_uuid_invalid_types(invalid_value):
+    """Reject unsupported UUID claim types."""
+    from app.security.jwt import get_jwt_service
+
+    service = get_jwt_service()
+
+    with pytest.raises(InvalidTokenError):
+        service._parse_uuid(invalid_value)
+
+
+@pytest.mark.parametrize(
+    ("claim", "value"),
+    [
+        ("iss", "untrusted-issuer"),
+        ("aud", "untrusted-audience"),
+    ],
+)
+def test_defensive_claim_validation(claim, value):
+    """Validate issuer and audience at the internal parser."""
+    from app.security.jwt import get_jwt_service
+
+    service = get_jwt_service()
+
+    payload = {
+        "type": "access",
+        "iss": service._issuer,
+        "aud": service._audience,
+    }
+
+    payload[claim] = value
+
+    with pytest.raises(InvalidTokenError):
+        service._parse_claims(payload)
+
+
+def test_out_of_range_datetime_rejected():
+    """Reject timestamps outside Python's datetime range."""
+    from uuid import uuid4
+
+    from app.security.jwt import get_jwt_service
+
+    service = get_jwt_service()
+
+    timestamp = 10**20
+
+    payload = {
+        "sub": str(uuid4()),
+        "jti": str(uuid4()),
+        "type": "access",
+        "iss": service._issuer,
+        "aud": service._audience,
+        "iat": timestamp,
+        "exp": timestamp + 60,
+    }
+
+    with pytest.raises(InvalidTokenError):
+        service._parse_claims(payload)
