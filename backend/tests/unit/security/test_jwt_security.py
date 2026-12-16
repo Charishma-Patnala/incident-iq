@@ -865,3 +865,34 @@ def test_out_of_range_datetime_rejected():
 
     with pytest.raises(InvalidTokenError):
         service._parse_claims(payload)
+
+
+def test_defensive_critical_header_rejection(monkeypatch):
+    """Reject critical headers after successful library decoding."""
+    from uuid import uuid4
+
+    from app.security.jwt import get_jwt_service
+
+    service = get_jwt_service()
+
+    token = service.create_access_token(uuid4())
+
+    def mock_decode_complete(*args, **kwargs):
+        return {
+            "header": {
+                "alg": "HS256",
+                "typ": "JWT",
+                "crit": ["custom"],
+                "custom": True,
+            },
+            "payload": {},
+            "signature": b"mock-signature",
+        }
+
+    monkeypatch.setattr(
+        "app.security.jwt.jwt.decode_complete",
+        mock_decode_complete,
+    )
+
+    with pytest.raises(InvalidTokenError):
+        service.decode_access_token(token)
