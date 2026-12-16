@@ -286,6 +286,10 @@ hardening are planned for subsequent development phases.
 - [Database Design](docs/database.md)
 - [Testing Strategy](docs/testing.md)
 - [Development Roadmap](docs/roadmap.md)
+- [Database](docs/database.md)
+- [Testing](docs/testing.md)
+- [Password Security](docs/password-security.md)
+
 
 ## Development Status
 
