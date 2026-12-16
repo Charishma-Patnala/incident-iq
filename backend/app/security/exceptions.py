@@ -21,3 +21,26 @@ class ExpiredTokenError(TokenError):
 
     def __init__(self) -> None:
         super().__init__("Access token has expired")
+
+
+class RefreshTokenError(Exception):
+    """Base exception for refresh token authentication failures."""
+
+    def __init__(self) -> None:
+        super().__init__("Invalid refresh token")
+
+
+class InvalidRefreshTokenError(RefreshTokenError):
+    """The refresh token is malformed, unknown, or revoked."""
+
+
+class ExpiredRefreshTokenError(RefreshTokenError):
+    """The refresh token has expired."""
+
+
+class RefreshTokenReuseError(RefreshTokenError):
+    """A previously rotated refresh token has been reused."""
+
+
+class InactiveRefreshUserError(RefreshTokenError):
+    """The refresh token belongs to an unavailable user."""
