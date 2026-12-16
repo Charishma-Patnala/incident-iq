@@ -368,3 +368,89 @@ Membership tests verify:
 Until permanent migrations are introduced,
 authentication tables are created inside isolated
 test transactions and rolled back after each test.
+
+## Authentication Database Migrations
+
+Phase 2 introduces permanent authentication tables through
+Alembic migrations.
+
+### Authentication Tables
+
+- users
+- organization_memberships
+- refresh_tokens
+
+The existing organizations table is preserved.
+
+### Migration Dependencies
+
+The users table must exist before organization_memberships
+and refresh_tokens are created.
+
+Organization memberships reference users and organizations.
+
+Refresh tokens reference users and may reference replacement
+refresh tokens.
+
+### Migration Workflow
+
+From the backend directory:
+
+```bash
+python -m alembic current
+python -m alembic heads
+python -m alembic history
+python -m alembic upgrade head
+python -m alembic check
+```
+
+### Generating Migrations
+
+```bash
+python -m alembic revision \
+  --autogenerate \
+  -m "describe schema change"
+```
+
+Generated migrations must be reviewed before execution.
+
+### Test Database Preparation
+
+From the project root:
+
+```bash
+python scripts/prepare_test_database.py
+```
+
+### Schema Inspection
+
+```bash
+python scripts/verify_database_schema.py --database development
+python scripts/verify_database_schema.py --database test
+```
+
+### Authentication Migration Cycle
+
+```bash
+python scripts/check_migration_cycle.py
+```
+
+The migration cycle script is specific to the Phase 2 Step 8
+authentication migration.
+
+It verifies the test database identity, checks that authentication
+tables are empty, downgrades to the baseline revision, and attempts
+to restore the latest revision.
+
+Run it only against an idle dedicated test database.
+
+### Migration Safety
+
+- Review generated migration operations.
+- Back up databases before significant schema changes.
+- Test migrations before deployment.
+- Do not run destructive downgrades against production data.
+- Never store database credentials in migration files.
+- Never modify previously deployed migrations casually.
+- Detect schema drift using Alembic checks and schema tests.
+- Preserve existing database data during additive migrations.

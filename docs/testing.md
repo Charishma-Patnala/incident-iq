@@ -257,3 +257,74 @@ python -m pytest --cov=app --cov-report=term-missing
 - Use a restricted PostgreSQL role for integration tests.
 - Apply Alembic migrations before running integration tests.
 - Do not delete Docker volumes to reset test data.
+
+## Migration-Based Integration Testing
+
+Starting with Phase 2 Step 8, integration tests use the
+permanently migrated test database schema.
+
+Temporary ORM table creation is no longer used by the
+authentication model integration tests.
+
+### Prepare the Test Database
+
+From the project root:
+
+```bash
+python scripts/prepare_test_database.py
+```
+
+### Run Migration Tests
+
+```bash
+cd backend
+
+python -m pytest tests/integration/test_migrations.py -v
+```
+
+### Run the Complete Test Suite
+
+```bash
+python -m pytest --cov=app --cov-report=term-missing
+```
+
+### Test Transaction Isolation
+
+Database-dependent tests use an outer transaction and
+SQLAlchemy savepoints.
+
+The test session can commit changes within the outer
+transaction.
+
+The outer transaction is rolled back during fixture cleanup.
+
+Permanent database tables remain available after testing,
+while test-created rows are removed.
+
+### Migration Regression Checks
+
+Migration tests verify:
+
+- A single Alembic head revision.
+- Applied database revision.
+- Table presence.
+- Column names and nullability.
+- Primary keys.
+- Unique constraints.
+- Check constraint names.
+- Foreign keys and deletion behavior configuration.
+- Index definitions.
+- Authentication test data isolation.
+
+Existing model integration tests verify database constraint
+behavior using PostgreSQL.
+
+### Migration Downgrade Testing
+
+The Step 8 migration cycle script must only be run against
+an idle dedicated test database with empty authentication
+tables.
+
+Destructive migration tests are not executed automatically
+against the development database.
+

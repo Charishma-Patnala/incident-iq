@@ -8,7 +8,7 @@ import pytest_asyncio
 from app.models import RefreshToken, User
 from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 pytestmark = [
@@ -19,37 +19,10 @@ pytestmark = [
 
 @pytest_asyncio.fixture
 async def token_session(
-    test_engine: AsyncEngine,
+    db_session: AsyncSession,
 ) -> AsyncIterator[AsyncSession]:
-    async with test_engine.connect() as connection:
-        transaction = await connection.begin()
-
-        try:
-            await connection.run_sync(
-                lambda sync_connection: User.__table__.create(
-                    sync_connection,
-                    checkfirst=True,
-                )
-            )
-
-            await connection.run_sync(
-                lambda sync_connection: RefreshToken.__table__.create(
-                    sync_connection,
-                    checkfirst=True,
-                )
-            )
-
-            async with AsyncSession(
-                bind=connection,
-                expire_on_commit=False,
-                autoflush=False,
-                join_transaction_mode="create_savepoint",
-            ) as session:
-                yield session
-
-        finally:
-            if transaction.is_active:
-                await transaction.rollback()
+    """Use migrated refresh token tables."""
+    yield db_session
 
 
 async def create_user(session: AsyncSession) -> User:

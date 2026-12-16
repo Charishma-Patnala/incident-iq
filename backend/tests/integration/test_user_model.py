@@ -7,10 +7,7 @@ from app.models.user import User
 from argon2 import PasswordHasher
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
-    AsyncSession,
-)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = [
     pytest.mark.integration,
@@ -25,30 +22,10 @@ def sample_password_hash() -> str:
 
 @pytest_asyncio.fixture
 async def user_session(
-    test_engine: AsyncEngine,
+    db_session: AsyncSession,
 ) -> AsyncIterator[AsyncSession]:
-    async with test_engine.connect() as connection:
-        transaction = await connection.begin()
-
-        try:
-            await connection.run_sync(
-                lambda sync_connection: User.__table__.create(
-                    sync_connection,
-                    checkfirst=True,
-                )
-            )
-
-            async with AsyncSession(
-                bind=connection,
-                expire_on_commit=False,
-                autoflush=False,
-                join_transaction_mode="create_savepoint",
-            ) as session:
-                yield session
-
-        finally:
-            if transaction.is_active:
-                await transaction.rollback()
+    """Use the migrated test database schema."""
+    yield db_session
 
 
 def build_user(
@@ -115,9 +92,11 @@ async def test_user_timestamps(
     await user_session.refresh(user)
 
     assert user.created_at is not None
+
     assert user.updated_at is not None
 
     assert user.created_at.tzinfo is not None
+
     assert user.updated_at.tzinfo is not None
 
     assert user.updated_at >= user.created_at

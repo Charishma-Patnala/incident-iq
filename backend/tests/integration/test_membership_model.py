@@ -11,7 +11,7 @@ from app.models import (
 from argon2 import PasswordHasher
 from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError, InvalidRequestError
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 pytestmark = [
@@ -27,55 +27,10 @@ def sample_password_hash() -> str:
 
 @pytest_asyncio.fixture
 async def membership_session(
-    test_engine: AsyncEngine,
+    db_session: AsyncSession,
 ) -> AsyncIterator[AsyncSession]:
-    async with test_engine.connect() as connection:
-        transaction = await connection.begin()
-
-        try:
-            database_name = await connection.scalar(text("SELECT current_database()"))
-
-            if database_name != "incidentiq_test":
-                raise RuntimeError("Membership tests require incidentiq_test")
-
-            is_superuser = await connection.scalar(
-                text(
-                    """
-                    SELECT rolsuper
-                    FROM pg_roles
-                    WHERE rolname = current_user
-                    """
-                )
-            )
-
-            if is_superuser is not False:
-                raise RuntimeError("Membership tests require a restricted role")
-
-            await connection.run_sync(
-                lambda sync_connection: User.__table__.create(
-                    sync_connection,
-                    checkfirst=True,
-                )
-            )
-
-            await connection.run_sync(
-                lambda sync_connection: OrganizationMembership.__table__.create(
-                    sync_connection,
-                    checkfirst=True,
-                )
-            )
-
-            async with AsyncSession(
-                bind=connection,
-                expire_on_commit=False,
-                autoflush=False,
-                join_transaction_mode="create_savepoint",
-            ) as session:
-                yield session
-
-        finally:
-            if transaction.is_active:
-                await transaction.rollback()
+    """Use migrated organization membership tables."""
+    yield db_session
 
 
 async def create_user(
