@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from app.database.base import Base
+from app.security.roles import DEFAULT_ROLE, normalize_role
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -76,7 +77,7 @@ class OrganizationMembership(Base):
     role: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        default="viewer",
+        default=DEFAULT_ROLE.value,
         server_default=text("'viewer'"),
     )
 
@@ -104,19 +105,7 @@ class OrganizationMembership(Base):
     ) -> str:
         """Normalize and validate an organization role."""
 
-        normalized_role = value.strip().lower()
-
-        allowed_roles = {
-            "admin",
-            "manager",
-            "engineer",
-            "viewer",
-        }
-
-        if normalized_role not in allowed_roles:
-            raise ValueError("Invalid organization role")
-
-        return normalized_role
+        return normalize_role(value).value
 
     def __repr__(self) -> str:
         return f"<OrganizationMembership id={self.id!r} role={self.role!r}>"
