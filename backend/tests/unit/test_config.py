@@ -9,6 +9,7 @@ from pydantic import ValidationError
 def valid_config(monkeypatch):
     environment_variables = (
         "DATABASE_URL",
+        "TEST_DATABASE_URL",
         "JWT_SECRET_KEY",
         "JWT_ALGORITHM",
         "JWT_ISSUER",
@@ -178,3 +179,84 @@ def test_settings_are_cached():
     second_settings = get_settings()
 
     assert first_settings is second_settings
+
+
+@pytest.mark.unit
+def test_test_database_is_optional(valid_config):
+    config = Settings(
+        _env_file=None,
+        **valid_config,
+    )
+
+    assert config.test_database_url is None
+
+
+@pytest.mark.unit
+def test_valid_test_database_configuration(valid_config):
+    valid_config["test_database_url"] = (
+        "postgresql+asyncpg://incident_test:password@localhost:5433/incidentiq_test"
+    )
+
+    config = Settings(
+        _env_file=None,
+        **valid_config,
+    )
+
+    assert config.test_database_url is not None
+
+    assert str(config.test_database_url) == "**********"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "database_url",
+    [
+        "not-a-database-url",
+        "sqlite+aiosqlite:///incidentiq_test",
+        ("postgresql+asyncpg://incident_test:password@localhost:5433/incidentiq"),
+        ("postgresql+asyncpg://incident_admin:password@localhost:5433/incidentiq_test"),
+    ],
+)
+def test_unsafe_test_database_is_rejected(
+    valid_config,
+    database_url,
+):
+    valid_config["test_database_url"] = database_url
+
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            **valid_config,
+        )
+
+
+@pytest.mark.unit
+def test_same_database_target_is_rejected(valid_config):
+    valid_config["database_url"] = (
+        "postgresql+asyncpg://incident_admin:password@localhost:5433/incidentiq_test"
+    )
+
+    valid_config["test_database_url"] = (
+        "postgresql+asyncpg://incident_test:password@localhost:5433/incidentiq_test"
+    )
+
+    with pytest.raises(
+        ValidationError,
+        match="Development and test databases must be different",
+    ):
+        Settings(
+            _env_file=None,
+            **valid_config,
+        )
+
+
+@pytest.mark.unit
+def test_empty_test_database_url_is_normalized(valid_config):
+    valid_config["test_database_url"] = ""
+
+    config = Settings(
+        _env_file=None,
+        **valid_config,
+    )
+
+    assert config.test_database_url is None
