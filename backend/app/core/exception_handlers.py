@@ -20,6 +20,7 @@ def authentication_error_response(
     message: str,
 ) -> JSONResponse:
     """Build a public error response without sensitive information."""
+
     return JSONResponse(
         status_code=status_code,
         content={
@@ -39,7 +40,7 @@ async def request_validation_exception_handler(
     """Return validation errors without echoing submitted inputs."""
 
     return authentication_error_response(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         code="VALIDATION_ERROR",
         message="Request validation failed",
     )

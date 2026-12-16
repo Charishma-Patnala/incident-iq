@@ -309,3 +309,39 @@ Developed as a backend engineering portfolio project
 demonstrating modern Python application development,
 system design, database integration, testing, and
 software engineering best practices.
+## Authentication — Login API
+
+IncidentIQ supports authentication of existing active users through a secure Login API.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/v1/auth/register` | Register a new user |
+| POST | `/api/v1/auth/login` | Authenticate an existing user |
+
+### Login capabilities
+
+- Argon2id password verification
+- JWT access token issuance
+- Opaque refresh token issuance
+- Independent authentication sessions
+- Automatic password hash upgrading
+- Transactional authentication
+- PostgreSQL row-level locking
+- Generic invalid credential responses
+- Request validation and mass assignment protection
+- Sensitive response cache prevention
+
+### Step 16 verification
+
+| Metric | Result |
+|---|---:|
+| Login tests | 58 passed |
+| Total project tests | 1,208 passed |
+| Overall statement coverage | 98% |
+| Authentication endpoint coverage | 100% |
+| Exception handler coverage | 100% |
+| Repeated concurrency runs | 5/5 passed |
+| Database verification tests | 35 passed |
+
+For API contracts, architecture, security controls and known limitations, see [Login API Documentation](docs/login-api.md).
+

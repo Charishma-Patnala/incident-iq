@@ -5,8 +5,9 @@ from app.core.exception_handlers import (
     NO_STORE_HEADERS,
     authentication_error_response,
 )
-from app.schemas.auth import AuthResponse, RegisterRequest
+from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest
 from app.services.exceptions import (
+    InvalidCredentialsError,
     InvalidRegistrationError,
     RegistrationConflictError,
 )
@@ -74,10 +75,71 @@ async def register(
 
     except InvalidRegistrationError:
         return authentication_error_response(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             code="INVALID_REGISTRATION",
             message="Invalid registration details",
         )
+
+    for name, value in NO_STORE_HEADERS.items():
+        response.headers[name] = value
+
+    return result
+
+
+@router.post(
+    "/login",
+    response_model=AuthResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Authenticate an existing user",
+    description=(
+        "Authenticate an active user using email and password. "
+        "Successful authentication creates an independent session "
+        "and returns an access token and refresh token."
+    ),
+    responses={
+        401: {
+            "model": ErrorResponse,
+            "description": "Invalid authentication credentials",
+            "headers": {
+                "WWW-Authenticate": {
+                    "description": "Authentication challenge",
+                    "schema": {
+                        "type": "string",
+                        "example": "Bearer",
+                    },
+                },
+            },
+        },
+        422: {
+            "model": ErrorResponse,
+            "description": "Invalid login request",
+        },
+        500: {
+            "model": ErrorResponse,
+            "description": "Unexpected server error",
+        },
+    },
+)
+async def login(
+    payload: LoginRequest,
+    response: Response,
+    auth_service: AuthServiceDependency,
+) -> AuthResponse | JSONResponse:
+    """Authenticate a user through the transactional service layer."""
+
+    try:
+        result = await auth_service.login(payload)
+
+    except InvalidCredentialsError:
+        error_response = authentication_error_response(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_CREDENTIALS",
+            message="Invalid email or password",
+        )
+
+        error_response.headers["WWW-Authenticate"] = "Bearer"
+
+        return error_response
 
     for name, value in NO_STORE_HEADERS.items():
         response.headers[name] = value
