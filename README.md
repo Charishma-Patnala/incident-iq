@@ -289,7 +289,7 @@ hardening are planned for subsequent development phases.
 - [Database](docs/database.md)
 - [Testing](docs/testing.md)
 - [Password Security](docs/password-security.md)
-
+- [Token Security](docs/token-security.md)
 
 ## Development Status
 
