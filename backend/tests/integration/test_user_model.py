@@ -20,9 +20,7 @@ pytestmark = [
 
 @pytest.fixture(scope="module")
 def sample_password_hash() -> str:
-    return PasswordHasher().hash(
-        "Integration-Test-Password-123!"
-    )
+    return PasswordHasher().hash("Integration-Test-Password-123!")
 
 
 @pytest_asyncio.fixture
@@ -34,11 +32,9 @@ async def user_session(
 
         try:
             await connection.run_sync(
-                lambda sync_connection: (
-                    User.__table__.create(
-                        sync_connection,
-                        checkfirst=True,
-                    )
+                lambda sync_connection: User.__table__.create(
+                    sync_connection,
+                    checkfirst=True,
                 )
             )
 
@@ -82,23 +78,15 @@ async def test_create_user(
 
     assert isinstance(user.id, UUID)
 
-    result = await user_session.execute(
-        select(User).where(User.id == user.id)
-    )
+    result = await user_session.execute(select(User).where(User.id == user.id))
 
     saved_user = result.scalar_one()
 
     assert saved_user.email == user.email
 
-    assert (
-        saved_user.full_name
-        == "Integration Test User"
-    )
+    assert saved_user.full_name == "Integration Test User"
 
-    assert (
-        saved_user.password_hash
-        == sample_password_hash
-    )
+    assert saved_user.password_hash == sample_password_hash
 
 
 async def test_user_default_active_status(
@@ -143,9 +131,7 @@ async def test_user_ids_are_unique(
 
     second_user = build_user(sample_password_hash)
 
-    user_session.add_all(
-        [first_user, second_user]
-    )
+    user_session.add_all([first_user, second_user])
 
     await user_session.flush()
 
@@ -179,9 +165,7 @@ async def test_duplicate_email_is_rejected(
 
     await user_session.rollback()
 
-    result = await user_session.execute(
-        select(User).where(User.email == email)
-    )
+    result = await user_session.execute(select(User).where(User.email == email))
 
     assert result.scalar_one().id == first_user.id
 

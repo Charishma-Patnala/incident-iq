@@ -34,9 +34,7 @@ def test_user_model_columns():
         "updated_at",
     }
 
-    actual_columns = set(
-        User.__table__.columns.keys()
-    )
+    actual_columns = set(User.__table__.columns.keys())
 
     assert actual_columns == expected_columns
 
@@ -107,9 +105,7 @@ def test_blank_email_is_rejected(
 
 
 def test_long_email_is_rejected(valid_user_data):
-    valid_user_data["email"] = (
-        "a" * 255 + "@example.com"
-    )
+    valid_user_data["email"] = "a" * 255 + "@example.com"
 
     with pytest.raises(
         ValueError,
@@ -119,9 +115,7 @@ def test_long_email_is_rejected(valid_user_data):
 
 
 def test_full_name_normalization(valid_user_data):
-    valid_user_data["full_name"] = (
-        "  Alice Johnson  "
-    )
+    valid_user_data["full_name"] = "  Alice Johnson  "
 
     user = User(**valid_user_data)
 
@@ -166,10 +160,7 @@ def test_password_hash_is_stored_without_modification(
 ):
     user = User(**valid_user_data)
 
-    assert (
-        user.password_hash
-        == valid_user_data["password_hash"]
-    )
+    assert user.password_hash == valid_user_data["password_hash"]
 
 
 def test_user_representation_excludes_sensitive_data(
