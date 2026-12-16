@@ -309,6 +309,7 @@ Developed as a backend engineering portfolio project
 demonstrating modern Python application development,
 system design, database integration, testing, and
 software engineering best practices.
+
 ## Authentication — Login API
 
 IncidentIQ supports authentication of existing active users through a secure Login API.
@@ -344,4 +345,3 @@ IncidentIQ supports authentication of existing active users through a secure Log
 | Database verification tests | 35 passed |
 
 For API contracts, architecture, security controls and known limitations, see [Login API Documentation](docs/login-api.md).
-
