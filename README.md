@@ -292,6 +292,7 @@ hardening are planned for subsequent development phases.
 - [Token Security](docs/token-security.md)
 - [Refresh Token Security](docs/refresh-token-security.md)
 - [User Repository](docs/user-repository.md)
+- [Authentication Service](docs/authentication-service.md)
 
 ## Development Status
 

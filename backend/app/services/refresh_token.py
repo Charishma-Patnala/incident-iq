@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import TypeVar
 from uuid import UUID, uuid4
 
 from app.core.config import settings
@@ -25,6 +26,8 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 
+RotationResponse = TypeVar("RotationResponse")
+
 
 def utc_now() -> datetime:
     """Return the current timezone-aware UTC timestamp."""
@@ -33,7 +36,10 @@ def utc_now() -> datetime:
 
 @dataclass(frozen=True, slots=True)
 class RefreshTokenResult:
-    """A committed refresh credential and session metadata."""
+    """A refresh credential and session metadata.
+
+    The credential must not be exposed until its transaction commits.
+    """
 
     user_id: UUID
     family_id: UUID
@@ -72,42 +78,72 @@ class RefreshTokenService:
         self,
         user_id: UUID,
     ) -> RefreshTokenResult:
-        """Create a new independent refresh token family."""
+        """Create and commit an independent refresh token family."""
         async with self._session_factory.begin() as session:
-            repository = RefreshTokenRepository(session)
-
-            user = await repository.lock_user(user_id)
-
-            if user is None or not user.is_active:
-                raise InactiveRefreshUserError()
-
-            now = self._now()
-            generated = generate_refresh_token()
-
-            token = await repository.create(
-                user_id=user_id,
-                token_hash=generated.token_hash,
-                family_id=uuid4(),
-                created_at=now,
-                expires_at=now + self._lifetime,
+            result = await self.issue_in_transaction(
+                session,
+                user_id,
             )
 
-            result = RefreshTokenResult(
-                user_id=user_id,
-                family_id=token.family_id,
-                token_id=token.id,
-                refresh_token=generated.raw_token,
-                expires_at=token.expires_at,
-            )
-
-        # The transaction has committed before returning.
         return result
+
+    async def issue_in_transaction(
+        self,
+        session: AsyncSession,
+        user_id: UUID,
+    ) -> RefreshTokenResult:
+        """Issue a refresh credential in a caller-owned transaction.
+
+        The caller must commit before exposing the credential.
+        """
+        if not session.in_transaction():
+            raise RuntimeError("Refresh token issuance requires an active transaction")
+
+        repository = RefreshTokenRepository(session)
+
+        user = await repository.lock_user(user_id)
+
+        if user is None or not user.is_active:
+            raise InactiveRefreshUserError()
+
+        now = self._now()
+        generated = generate_refresh_token()
+
+        token = await repository.create(
+            user_id=user_id,
+            token_hash=generated.token_hash,
+            family_id=uuid4(),
+            created_at=now,
+            expires_at=now + self._lifetime,
+        )
+
+        return RefreshTokenResult(
+            user_id=user_id,
+            family_id=token.family_id,
+            token_id=token.id,
+            refresh_token=generated.raw_token,
+            expires_at=token.expires_at,
+        )
 
     async def rotate(
         self,
         raw_token: str,
     ) -> RefreshTokenResult:
         """Consume one refresh token and issue its replacement."""
+        return await self.rotate_with_response(
+            raw_token,
+            lambda result: result,
+        )
+
+    async def rotate_with_response(
+        self,
+        raw_token: str,
+        response_factory: Callable[
+            [RefreshTokenResult],
+            RotationResponse,
+        ],
+    ) -> RotationResponse:
+        """Rotate a credential and prepare its response before commit."""
         if not is_valid_refresh_token(raw_token):
             raise InvalidRefreshTokenError()
 
@@ -115,6 +151,7 @@ class RefreshTokenService:
 
         failure: RefreshTokenError | None = None
         result: RefreshTokenResult | None = None
+        response: RotationResponse | None = None
 
         async with self._session_factory.begin() as session:
             repository = RefreshTokenRepository(session)
@@ -188,15 +225,20 @@ class RefreshTokenService:
                     expires_at=replacement.expires_at,
                 )
 
+                response = response_factory(result)
+
+                if response is None:
+                    raise RuntimeError("Rotation response must not be None")
+
         # Deliberately raise AFTER the transaction commits.
         # Otherwise, security revocations could be rolled back.
         if failure is not None:
             raise failure
 
-        if result is None:
+        if result is None or response is None:
             raise RuntimeError("Refresh token rotation produced no result")
 
-        return result
+        return response
 
     async def revoke(
         self,

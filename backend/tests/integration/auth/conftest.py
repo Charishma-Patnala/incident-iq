@@ -1,77 +1,101 @@
-"""Fixtures for committed authentication transaction tests."""
-
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
-from datetime import UTC, datetime
-from uuid import UUID, uuid4
+from dataclasses import dataclass, field
+from uuid import uuid4
 
 import pytest
 import pytest_asyncio
 from app.database.session import create_session_factory
 from app.models.user import User
+from app.schemas.auth import RegisterRequest
+from app.security.jwt import JWTService, get_jwt_service
+from app.security.password import PasswordService
+from app.services.auth import AuthenticationService
 from app.services.refresh_token import RefreshTokenService
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy import delete
-from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
-    AsyncSession,
-    async_sessionmaker,
-)
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 
 @dataclass
-class MutableClock:
-    """Deterministic clock for session expiration tests."""
+class AuthTestContext:
+    service: AuthenticationService
+    factory: async_sessionmaker[AsyncSession]
+    passwords: PasswordService
+    jwt: JWTService
+    refresh: RefreshTokenService
+    emails: set[str] = field(default_factory=set)
 
-    current: datetime
+    def registration(
+        self,
+        *,
+        password: str = "integration-test-password-123",
+        full_name: str = "Integration Test User",
+    ) -> RegisterRequest:
+        email = f"auth14-{uuid4().hex}@example.com"
 
-    def __call__(self) -> datetime:
-        return self.current
+        self.emails.add(email)
+
+        return RegisterRequest(
+            email=email,
+            full_name=full_name,
+            password=password,
+        )
 
 
 @pytest.fixture
-def refresh_clock() -> MutableClock:
-    return MutableClock(current=datetime.now(UTC))
-
-
-@pytest.fixture
-def refresh_session_factory(
-    test_engine: AsyncEngine,
-) -> async_sessionmaker[AsyncSession]:
-    return create_session_factory(test_engine)
+def auth14_password_service():
+    """Use reduced Argon2id costs exclusively in automated tests."""
+    return PasswordService(
+        password_hasher=PasswordHash(
+            (
+                Argon2Hasher(
+                    memory_cost=1024,
+                    time_cost=2,
+                    parallelism=1,
+                    hash_len=32,
+                    salt_len=16,
+                ),
+            )
+        ),
+        max_concurrent_operations=2,
+    )
 
 
 @pytest_asyncio.fixture
-async def refresh_user(
-    refresh_session_factory: async_sessionmaker[AsyncSession],
-) -> AsyncIterator[UUID]:
-    user_id = uuid4()
+async def auth14_context(
+    test_engine,
+    auth14_password_service,
+) -> AsyncIterator[AuthTestContext]:
+    factory = create_session_factory(test_engine)
+    jwt_service = get_jwt_service()
+
+    refresh_service = RefreshTokenService(
+        factory,
+        expire_days=7,
+    )
+
+    service = AuthenticationService(
+        factory,
+        password_service=auth14_password_service,
+        jwt_service=jwt_service,
+        refresh_token_service=refresh_service,
+    )
+
+    context = AuthTestContext(
+        service=service,
+        factory=factory,
+        passwords=auth14_password_service,
+        jwt=jwt_service,
+        refresh=refresh_service,
+    )
 
     try:
-        async with refresh_session_factory.begin() as session:
-            session.add(
-                User(
-                    id=user_id,
-                    email=f"refresh-{user_id}@example.com",
-                    full_name="Refresh Token Test User",
-                    password_hash="test-only-placeholder",
-                    is_active=True,
-                )
-            )
-
-        yield user_id
+        yield context
 
     finally:
-        async with refresh_session_factory.begin() as session:
-            await session.execute(delete(User).where(User.id == user_id))
-
-
-@pytest.fixture
-def refresh_service(
-    refresh_session_factory: async_sessionmaker[AsyncSession],
-    refresh_clock: MutableClock,
-) -> RefreshTokenService:
-    return RefreshTokenService(
-        refresh_session_factory,
-        expire_days=7,
-        clock=refresh_clock,
-    )
+        if context.emails:
+            async with factory.begin() as session:
+                await session.execute(
+                    delete(User).where(User.email.in_(context.emails))
+                )

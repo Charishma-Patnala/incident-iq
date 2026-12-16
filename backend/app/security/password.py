@@ -1,6 +1,6 @@
 """Secure password hashing and verification for IncidentIQ."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from secrets import token_urlsafe
 
@@ -24,7 +24,10 @@ class PasswordVerificationResult:
     """Result of password verification and optional hash upgrading."""
 
     verified: bool
-    updated_hash: str | None = None
+    updated_hash: str | None = field(
+        default=None,
+        repr=False,
+    )
 
 
 class PasswordService:
@@ -101,8 +104,6 @@ class PasswordService:
                 password,
                 password_hash,
             )
-        # except UnknownHashError:
-        # return False
         except (
             HashVerificationError,
             UnknownHashError,
