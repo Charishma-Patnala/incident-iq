@@ -86,3 +86,23 @@ async def access_authentication_exception_handler(
     response.headers["WWW-Authenticate"] = "Bearer"
 
     return response
+
+
+class AuthorizationError(Exception):
+    """Raised when an authenticated request is not authorized."""
+
+    def __init__(self) -> None:
+        super().__init__("You do not have permission to perform this action")
+
+
+async def authorization_exception_handler(
+    request: Request,
+    exc: AuthorizationError,
+) -> JSONResponse:
+    """Return a consistent and sanitized authorization failure."""
+
+    return authentication_error_response(
+        status_code=status.HTTP_403_FORBIDDEN,
+        code="INSUFFICIENT_PERMISSIONS",
+        message="You do not have permission to perform this action",
+    )

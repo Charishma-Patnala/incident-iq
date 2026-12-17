@@ -6,8 +6,8 @@ Enterprise-Grade Intelligent Incident Management Platform
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 ![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED)
-![Tests](https://img.shields.io/badge/Tests-11%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-78%25-green)
+![Tests](https://img.shields.io/badge/Tests-1868%20Passed-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-98.25%25-green)
 ![Status](https://img.shields.io/badge/Status-In%20Development-orange)
 
 ## Overview
@@ -53,7 +53,11 @@ centralized incident management platform.
 - Automated unit and integration tests.
 - Code coverage reporting.
 - Ruff linting and formatting.
-- Initial organization database model.
+- Organization, user, membership and refresh token models.
+- Argon2id password hashing and JWT authentication.
+- Refresh token rotation, replay detection and logout.
+- Authenticated user profile retrieval.
+- Organization-scoped RBAC and protected organization retrieval.
 
 ## Technology Stack
 
@@ -207,10 +211,15 @@ python -m uvicorn app.main:app --reload
 | GET | /api/v1/health/live | Liveness check |
 | GET | /api/v1/health/ready | Readiness check |
 | POST | `/api/v1/auth/register` | Register a new user |
+| POST | `/api/v1/auth/login` | Authenticate a user |
+| POST | `/api/v1/auth/refresh` | Rotate refresh credentials |
+| POST | `/api/v1/auth/logout` | Revoke a refresh session |
+| GET | `/api/v1/auth/me` | Retrieve authenticated profile |
+| GET | `/api/v1/organizations/{organization_id}` | Retrieve authorized organization |
 
 ## Testing
 
-Run from the backend directory:
+Run from the project root with the virtual environment active:
 
 ```bash
 python -m pytest
@@ -241,7 +250,11 @@ python -m pytest --cov=app --cov-report=html
 ```
 
 Database integration tests require a running PostgreSQL
-instance with the latest migrations applied.
+instance with the latest migrations applied. Configure the dedicated
+`TEST_DATABASE_URL` for `incidentiq_test` using the restricted test role
+`incident_test`; never run integration tests against development data.
+Prepare the test database using `python scripts/prepare_test_database.py`
+from the project root after provisioning the test database and role.
 
 ## Phase 1 Quality Baseline
 
@@ -277,8 +290,14 @@ python -m ruff format backend
 - Database access restricted to localhost in development.
 - Separation of configuration and application logic.
 
-Authentication, authorization, and production security
-hardening are planned for subsequent development phases.
+- Argon2id password hashing and validated access JWTs.
+- Hashed opaque refresh tokens with rotation and replay detection.
+- Organization-scoped authorization based on persisted membership.
+- Sanitized authentication and authorization errors.
+- Dedicated test database and restricted test role.
+
+Resource-level tenant isolation and additional production security
+hardening remain planned work.
 
 ## Documentation
 
@@ -287,21 +306,25 @@ hardening are planned for subsequent development phases.
 - [Database Design](docs/database.md)
 - [Testing Strategy](docs/testing.md)
 - [Development Roadmap](docs/roadmap.md)
-- [Database](docs/database.md)
-- [Testing](docs/testing.md)
 - [Password Security](docs/password-security.md)
 - [Token Security](docs/token-security.md)
 - [Refresh Token Security](docs/refresh-token-security.md)
 - [User Repository](docs/user-repository.md)
 - [Authentication Service](docs/authentication-service.md)
 - [Registration API](docs/registration-api.md)
+- [Login API](docs/login-api.md)
+- [Refresh and Logout APIs](docs/session-api.md)
+- [Current User API](docs/current-user-api.md)
+- [RBAC Authorization](docs/rbac-authorization.md)
+
 ## Development Status
 
-Phase 1: Backend Foundation
+Phase 1: Backend Foundation — completed.
 
-The project is under active development. Incident management,
-authentication, monitoring, alerting, and intelligent anomaly
-detection are planned capabilities and are not yet implemented.
+Phase 2: Authentication and Authorization — in progress. Authentication
+and organization-scoped RBAC are implemented. Resource-level tenant
+isolation, incident management, monitoring, alerting and intelligent
+anomaly detection remain planned capabilities.
 
 ## Author
 
@@ -428,3 +451,36 @@ IncidentIQ supports authenticated profile retrieval through a reusable HTTP Bear
 No new database migrations are required.
 
 Detailed documentation: [Current User and Profile API](docs/current-user-api.md).
+
+## Organization-Scoped RBAC Authorization
+
+IncidentIQ resolves the authenticated user's current organization membership
+from PostgreSQL and derives immutable permissions from the assigned role.
+The protected organization endpoint requires `organization:read`.
+
+| Role | Permissions granted |
+|---|---:|
+| Viewer | 2 |
+| Engineer | 4 |
+| Manager | 6 |
+| Admin | 9 |
+
+Reusable dependencies support exact roles, single permissions, ALL permissions
+and ANY permissions. Roles and tenant claims supplied by clients do not grant
+access. Authorization is a request-time snapshot; resource-level tenant
+isolation remains a separate development step.
+
+### Step 19 verification
+
+| Metric | Result |
+|---|---:|
+| New automated tests | 459 passed |
+| Authorization integration tests | 220 passed |
+| Complete project tests | 1,868 passed |
+| Overall statement coverage | 98.25% |
+| Targeted authorization coverage | 100% |
+| Residual test database records | 0 |
+
+No new database migrations or dependencies are required.
+
+Detailed documentation: [Organization-Scoped RBAC Authorization](docs/rbac-authorization.md).

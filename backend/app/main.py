@@ -5,7 +5,9 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exception_handlers import (
     AccessAuthenticationError,
+    AuthorizationError,
     access_authentication_exception_handler,
+    authorization_exception_handler,
     internal_server_error_handler,
     request_validation_exception_handler,
 )
@@ -52,6 +54,11 @@ app.add_exception_handler(
 app.add_exception_handler(
     AccessAuthenticationError,
     access_authentication_exception_handler,
+)
+
+app.add_exception_handler(
+    AuthorizationError,
+    authorization_exception_handler,
 )
 
 app.add_exception_handler(
