@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from app.api.dependencies.auth import get_auth_service
+from app.api.dependencies.current_user import get_current_user_db
 from app.database.session import create_session_factory
 from app.main import app
 from app.models.user import User
@@ -192,6 +193,31 @@ async def registration_client(
             base_url="http://test",
         ) as client:
             yield client
+
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)
+
+
+@pytest_asyncio.fixture
+async def profile_client(
+    registration_client: AsyncClient,
+    auth14_context: AuthTestContext,
+) -> AsyncIterator[AsyncClient]:
+    """Provide an authenticated API client using the test database."""
+
+    async def override_current_user_db() -> AsyncIterator[AsyncSession]:
+        """Create an independent test session for each request."""
+
+        async with auth14_context.factory() as session:
+            yield session
+
+    previous_overrides = app.dependency_overrides.copy()
+
+    app.dependency_overrides[get_current_user_db] = override_current_user_db
+
+    try:
+        yield registration_client
 
     finally:
         app.dependency_overrides.clear()

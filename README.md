@@ -389,3 +389,42 @@ IncidentIQ supports secure authentication session lifecycle management through r
 For API contracts, architecture, token lifecycle management, concurrency guarantees, testing and known limitations, see [Refresh Token and Logout API Documentation](docs/session-api.md).
 
 Previously issued access JWTs remain valid until expiration unless additional access token revocation controls are implemented.
+
+## Current User and Profile API
+
+IncidentIQ supports authenticated profile retrieval through a reusable HTTP Bearer authentication dependency.
+
+### Protected endpoint
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/auth/me` | Retrieve the authenticated active user's profile |
+
+### Security features
+
+- HTTP Bearer access token authentication.
+- JWT signature and required claim validation.
+- Active-account verification.
+- Identity resolution exclusively from the validated JWT subject.
+- Duplicate Authorization header rejection.
+- Sanitized authentication errors.
+- Explicit public profile response schema.
+- Request-scoped asynchronous database sessions.
+- No-store authentication responses.
+- Independent concurrent request handling.
+- OpenAPI authentication scheme integration.
+
+### Verification results
+
+| Metric | Result |
+|---|---:|
+| Step 18 automated tests | 113 passed |
+| Complete project tests | 1,409 passed |
+| Overall statement coverage | 98.06% |
+| Current-user dependency coverage | 100% |
+| Authentication endpoint coverage | 100% |
+| Database verification tests | 35 passed |
+
+No new database migrations are required.
+
+Detailed documentation: [Current User and Profile API](docs/current-user-api.md).

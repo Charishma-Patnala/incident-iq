@@ -62,3 +62,27 @@ async def internal_server_error_handler(
         code="INTERNAL_SERVER_ERROR",
         message="An unexpected error occurred",
     )
+
+
+class AccessAuthenticationError(Exception):
+    """Raised when a protected request cannot be authenticated."""
+
+    def __init__(self) -> None:
+        super().__init__("Invalid or missing access token")
+
+
+async def access_authentication_exception_handler(
+    request: Request,
+    exc: AccessAuthenticationError,
+) -> JSONResponse:
+    """Return a consistent and sanitized authentication failure."""
+
+    response = authentication_error_response(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        code="INVALID_ACCESS_TOKEN",
+        message="Invalid or missing access token",
+    )
+
+    response.headers["WWW-Authenticate"] = "Bearer"
+
+    return response

@@ -4,6 +4,8 @@ import structlog
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exception_handlers import (
+    AccessAuthenticationError,
+    access_authentication_exception_handler,
     internal_server_error_handler,
     request_validation_exception_handler,
 )
@@ -45,6 +47,11 @@ app = FastAPI(
 app.add_exception_handler(
     RequestValidationError,
     request_validation_exception_handler,
+)
+
+app.add_exception_handler(
+    AccessAuthenticationError,
+    access_authentication_exception_handler,
 )
 
 app.add_exception_handler(

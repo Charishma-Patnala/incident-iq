@@ -1,6 +1,7 @@
 """Authentication API endpoints."""
 
 from app.api.dependencies.auth import AuthServiceDependency
+from app.api.dependencies.current_user import CurrentUserDependency
 from app.core.exception_handlers import (
     NO_STORE_HEADERS,
     authentication_error_response,
@@ -14,6 +15,7 @@ from app.schemas.auth import (
     RegisterRequest,
     TokenResponse,
 )
+from app.schemas.user import UserResponse
 from app.services.exceptions import (
     InvalidCredentialsError,
     InvalidRegistrationError,
@@ -253,3 +255,45 @@ async def logout(
         response.headers[name] = value
 
     return result
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Retrieve the authenticated user profile",
+    description=(
+        "Return the public profile of the authenticated active user. "
+        "A valid access token is required. The user identity is "
+        "derived exclusively from the validated access token."
+    ),
+    responses={
+        401: {
+            "model": ErrorResponse,
+            "description": "Invalid or missing access token",
+            "headers": {
+                "WWW-Authenticate": {
+                    "description": "Bearer authentication challenge",
+                    "schema": {
+                        "type": "string",
+                        "example": "Bearer",
+                    },
+                },
+            },
+        },
+        500: {
+            "model": ErrorResponse,
+            "description": "Unexpected server error",
+        },
+    },
+)
+async def get_my_profile(
+    response: Response,
+    current_user: CurrentUserDependency,
+) -> UserResponse:
+    """Return the authenticated user's public profile."""
+
+    for name, value in NO_STORE_HEADERS.items():
+        response.headers[name] = value
+
+    return current_user
