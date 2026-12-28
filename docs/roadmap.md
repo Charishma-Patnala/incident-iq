@@ -25,27 +25,27 @@ Status: Completed
 
 ## Phase 2: Authentication and Authorization
 
-- [ ] User model
-- [ ] Password hashing
-- [ ] User registration
-- [ ] User authentication
-- [ ] JWT access tokens
-- [ ] Refresh token management
-- [ ] Role-based access control
-- [ ] Organization memberships
-- [ ] Authentication testing
+- [x] User model
+- [x] Password hashing
+- [x] User registration
+- [x] User authentication
+- [x] JWT access tokens
+- [x] Refresh token management
+- [x] Role-based access control
+- [x] Organization memberships
+- [x] Authentication testing
 
 ## Phase 3: Incident Management
 
-- [ ] Service registration
-- [ ] Incident database models
-- [ ] Incident creation
-- [ ] Incident assignment
-- [ ] Severity management
-- [ ] Incident status transitions
-- [ ] Incident timeline
-- [ ] Incident resolution
-- [ ] Audit logging
+- [x] Service registration
+- [x] Incident database models
+- [x] Incident creation
+- [x] Incident assignment
+- [x] Severity management
+- [x] Incident status transitions
+- [x] Incident timeline
+- [x] Incident resolution
+- [x] Incident timeline audit events (full platform auditing pending)
 
 ## Phase 4: Background Processing
 
@@ -62,32 +62,32 @@ Status: Completed
 - [ ] OpenSearch integration
 - [ ] Prometheus metrics
 - [ ] Grafana dashboards
-- [ ] Alert management
-- [ ] Service monitoring
+- [x] Anomaly alerts and promotion (external alert delivery pending)
+- [x] Manual authenticated metric observation and anomaly monitoring (automated collection pending)
 
 ## Phase 6: Intelligent Incident Detection
 
-- [ ] Historical event analysis
-- [ ] Anomaly detection
+- [x] Historical metric baseline analysis
+- [x] Statistical anomaly detection (trained model pending)
 - [ ] Alert correlation
 - [ ] Incident prioritization
-- [ ] Incident recommendations
+- [x] Rule-based incident recommendations
 
 ## Phase 7: Frontend Dashboard
 
-- [ ] React application
-- [ ] Authentication interface
-- [ ] Incident dashboard
-- [ ] Service monitoring dashboard
-- [ ] Incident timeline
-- [ ] Analytics visualization
+- [x] React application
+- [x] Authentication interface
+- [x] Incident dashboard
+- [x] Manual authenticated metric observation and anomaly monitoring (automated collection pending) dashboard
+- [x] Incident timeline
+- [x] Incident counts and metric history visualization
 
 ## Phase 8: Deployment and Production Readiness
 
 - [ ] Dedicated test infrastructure
-- [ ] GitHub Actions CI/CD
-- [ ] Backend containerization
-- [ ] Deployment configuration
+- [ ] GitHub Actions workflow supplied; remote execution and deployment pending
+- [ ] Dockerfile supplied; container build verification pending
+- [ ] Local Compose overlay supplied; production deployment pending
 - [ ] Security hardening
 - [ ] Performance testing
 - [ ] Production monitoring
@@ -100,3 +100,12 @@ testing, and verification.
 
 Future technology selections and implementation details
 may change as the platform evolves.
+
+## MVP release increment
+
+This release implements organization onboarding, membership addition, service
+registration, incident lifecycle/assignment/timeline, React dashboard,
+metric observation ingestion, historical statistical anomaly detection,
+rule-based triage recommendations and alert promotion. The original extended
+roadmap remains the plan for production hardening and integration; see
+[mvp.md](mvp.md) for the implementation boundaries and setup commands.

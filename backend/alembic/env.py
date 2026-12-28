@@ -18,7 +18,7 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=settings.database_url,
+        url=settings.database_url.get_secret_value(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -42,7 +42,7 @@ def do_run_migrations(connection) -> None:
 
 async def run_async_migrations() -> None:
     connectable = create_async_engine(
-        settings.database_url,
+        settings.database_url.get_secret_value(),
         poolclass=pool.NullPool,
     )
 
