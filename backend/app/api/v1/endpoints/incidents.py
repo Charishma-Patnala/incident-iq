@@ -11,6 +11,7 @@ from app.models.incident import Incident, Service
 from app.repositories.incident import IncidentRepository
 from app.schemas.incident import (
     Assignment,
+    AutomationPolicy,
     IncidentAdvice,
     IncidentCreate,
     IncidentResponse,
@@ -27,7 +28,9 @@ from app.schemas.incident import (
 from app.security.authorization import AuthorizationContext
 from app.security.permissions import Permission
 from app.services.incident_advice import recommend
+from app.services.telemetry import lock_service
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 
@@ -100,6 +103,26 @@ async def create_service(
     return response
 
 
+@router.patch(
+    "/{organization_id}/services/{service_id}/automation",
+    response_model=ServiceResponse,
+)
+async def update_automation(
+    service_id: UUID,
+    body: AutomationPolicy,
+    context: Manage,
+    session: CurrentUserDatabaseDependency,
+):
+    service = await lock_service(session, context.organization_id, service_id)
+    if service is None:
+        raise missing()
+    service.auto_incidents = body.auto_incidents
+    await session.flush()
+    response = ServiceResponse.model_validate(service)
+    await session.commit()
+    return response
+
+
 @router.get("/{organization_id}/summary", response_model=Summary)
 async def summary(context: Read, session: CurrentUserDatabaseDependency):
     return await IncidentRepository(session, context=context).summary()
@@ -136,7 +159,7 @@ async def create_incident(
     )
     session.add(incident)
     await session.flush()
-    repo.event(incident, "created", "Incident reported")
+    await repo.event(incident, "created", "Incident reported")
     await session.refresh(incident)
     response = IncidentResponse.model_validate(incident)
     await session.commit()
@@ -172,6 +195,10 @@ async def change_status(
     session: CurrentUserDatabaseDependency,
 ):
     repo = IncidentRepository(session, context=context)
+    # Match ingestion lock ordering (service first, incident second).
+    current = await required_incident(repo, incident_id)
+    if await lock_service(session, context.organization_id, current.service_id) is None:
+        raise missing()
     incident = await required_incident(repo, incident_id, lock=True)
     if incident.status == body.status:
         return IncidentResponse.model_validate(incident)
@@ -182,12 +209,28 @@ async def change_status(
     }
     if body.status not in transitions[incident.status]:
         raise HTTPException(409, "Invalid status transition", headers=NO_STORE_HEADERS)
+    if body.status == IncidentStatus.OPEN and incident.automation_metric:
+        active = await session.scalar(
+            select(Incident.id).where(
+                Incident.organization_id == context.organization_id,
+                Incident.service_id == incident.service_id,
+                Incident.automation_metric == incident.automation_metric,
+                Incident.status != "resolved",
+                Incident.id != incident.id,
+            )
+        )
+        if active is not None:
+            raise HTTPException(
+                409,
+                "A newer automated incident is already active",
+                headers=NO_STORE_HEADERS,
+            )
     previous = incident.status
     incident.status = body.status
     incident.resolved_at = (
         datetime.now(UTC) if body.status == IncidentStatus.RESOLVED else None
     )
-    repo.event(
+    await repo.event(
         incident, "status_changed", f"{previous} → {body.status}. {body.note}".strip()
     )
     return await save_change(session, incident)
@@ -206,7 +249,7 @@ async def change_severity(
     repo = IncidentRepository(session, context=context)
     incident = await required_incident(repo, incident_id, lock=True)
     if incident.severity != body.severity:
-        repo.event(
+        await repo.event(
             incident, "severity_changed", f"{incident.severity} → {body.severity}"
         )
         incident.severity = body.severity
@@ -229,7 +272,7 @@ async def assign_incident(
         raise missing()
     if incident.assignee_id != body.assignee_id:
         incident.assignee_id = body.assignee_id
-        repo.event(
+        await repo.event(
             incident,
             "assignment_changed",
             f"Assigned to {body.assignee_id}" if body.assignee_id else "Unassigned",
@@ -264,7 +307,7 @@ async def add_note(
 ):
     repo = IncidentRepository(session, context=context)
     incident = await required_incident(repo, incident_id, lock=True)
-    repo.event(incident, "note", body.detail)
+    await repo.event(incident, "note", body.detail)
     return await save_change(session, incident)
 
 

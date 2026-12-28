@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 from app.schemas.base import RequestSchema, ResponseSchema
@@ -33,4 +34,9 @@ class MetricResponse(ResponseSchema):
     threshold: float | None
     is_anomaly: bool
     incident_id: UUID | None
+    ml_state: Literal[
+        "not_queued", "pending", "learning", "normal", "outlier", "failed"
+    ]
+    ml_score: float | None
+    ml_history_count: int | None
     created_at: AwareDatetime

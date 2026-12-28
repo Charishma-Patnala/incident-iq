@@ -47,7 +47,7 @@ jobs:
           SQL
           echo "JWT_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_hex(32))')" >> "$GITHUB_ENV"
       - run: python scripts/prepare_test_database.py
-      - run: python -m ruff check backend scripts
+      - run: python -m ruff check backend scripts demo-services
       - run: python -m ruff format --check backend
       - run: python -m pytest backend/tests -q -o addopts=
       - run: npm ci

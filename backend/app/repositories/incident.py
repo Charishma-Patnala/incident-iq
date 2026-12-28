@@ -6,6 +6,7 @@ from app.models.incident import Incident, IncidentEvent, Service
 from app.models.membership import OrganizationMembership
 from app.models.user import User
 from app.repositories.tenant import TenantScopedRepository
+from app.services.notifications import record_event
 from sqlalchemy import func, select
 
 
@@ -77,16 +78,10 @@ class IncidentRepository(TenantScopedRepository):
             is not None
         )
 
-    def event(self, incident: Incident, action: str, detail: str) -> None:
+    async def event(self, incident: Incident, action: str, detail: str) -> None:
         self._require_ownership(incident.organization_id)
-        self._session.add(
-            IncidentEvent(
-                organization_id=self.organization_id,
-                incident_id=incident.id,
-                actor_id=self._context.user_id,
-                action=action,
-                detail=detail,
-            )
+        await record_event(
+            self._session, incident, self._context.user_id, action, detail
         )
 
     async def timeline(

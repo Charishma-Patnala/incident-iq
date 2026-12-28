@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from app.database.base import Base
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -32,6 +34,9 @@ class Service(Base):
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    auto_incidents: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -66,6 +71,25 @@ class Incident(Base):
             "(status = 'resolved') = (resolved_at IS NOT NULL)",
             name="ck_incident_resolution",
         ),
+        CheckConstraint(
+            "(created_by IS NULL) = (automation_metric IS NOT NULL)",
+            name="ck_incident_actor_source",
+        ),
+        CheckConstraint(
+            "automation_metric IS NULL OR automation_metric IN "
+            "('latency_ms', 'error_rate_percent', 'cpu_percent')",
+            name="ck_incident_automation_metric",
+        ),
+        Index(
+            "uq_active_automated_incident",
+            "organization_id",
+            "service_id",
+            "automation_metric",
+            unique=True,
+            postgresql_where=text(
+                "automation_metric IS NOT NULL AND status <> 'resolved'"
+            ),
+        ),
         Index("ix_incidents_tenant_status", "organization_id", "status"),
     )
 
@@ -78,9 +102,8 @@ class Incident(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     severity: Mapped[str] = mapped_column(String(12), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
-    created_by: Mapped[UUID] = mapped_column(
-        Uuid, ForeignKey("users.id"), nullable=False
-    )
+    created_by: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    automation_metric: Mapped[str | None] = mapped_column(String(30))
     assignee_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -100,13 +123,15 @@ class IncidentEvent(Base):
             name="fk_event_tenant_incident",
             ondelete="CASCADE",
         ),
+        UniqueConstraint("organization_id", "id", name="uq_event_tenant_id"),
         Index("ix_events_tenant_incident", "organization_id", "incident_id"),
+        Index("ix_events_tenant_created", "organization_id", "created_at", "id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     organization_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
     incident_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
-    actor_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
+    actor_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(30), nullable=False)
     detail: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

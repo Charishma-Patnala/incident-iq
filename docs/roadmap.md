@@ -52,9 +52,10 @@ Status: Completed
 - [ ] Redis integration
 - [ ] Message broker integration
 - [ ] Celery workers
-- [ ] Background tasks
-- [ ] Task retries
-- [ ] Notification processing
+- [x] Durable PostgreSQL-backed background ML evaluation tasks
+- [x] Crash-safe pending ML jobs and database retry backoff
+- [x] Durable in-app notification inbox and external delivery worker
+- [ ] Production provider verification, delivery replay and queue retention
 
 ## Phase 5: Observability
 
@@ -62,15 +63,16 @@ Status: Completed
 - [ ] OpenSearch integration
 - [ ] Prometheus metrics
 - [ ] Grafana dashboards
-- [x] Anomaly alerts and promotion (external alert delivery pending)
-- [x] Manual authenticated metric observation and anomaly monitoring (automated collection pending)
+- [x] Anomaly alerts and promotion (operator-configured notification worker implemented; real provider verification pending)
+- [x] Manual and collector-authenticated metric observation and anomaly monitoring
 
 ## Phase 6: Intelligent Incident Detection
 
 - [x] Historical metric baseline analysis
-- [x] Statistical anomaly detection (trained model pending)
-- [ ] Alert correlation
-- [ ] Incident prioritization
+- [x] Statistical anomaly detection and advisory Isolation Forest evaluation
+- [x] Service/metric five-minute alert correlation and automated incident deduplication
+- [x] Configurable service-level automated incident creation (high severity default)
+- [ ] Evidence-based incident prioritization and root-cause correlation
 - [x] Rule-based incident recommendations
 
 ## Phase 7: Frontend Dashboard
@@ -78,15 +80,15 @@ Status: Completed
 - [x] React application
 - [x] Authentication interface
 - [x] Incident dashboard
-- [x] Manual authenticated metric observation and anomaly monitoring (automated collection pending) dashboard
+- [x] Manual and collector-authenticated metric observation and anomaly monitoring dashboard
 - [x] Incident timeline
 - [x] Incident counts and metric history visualization
 
 ## Phase 8: Deployment and Production Readiness
 
 - [ ] Dedicated test infrastructure
-- [ ] GitHub Actions workflow supplied; remote execution and deployment pending
-- [ ] Dockerfile supplied; container build verification pending
+- [x] GitHub Actions CI passed for merged MVP (this upgrade requires new CI pass)
+- [x] MVP Docker build verified; updated ML image requires new build verification
 - [ ] Local Compose overlay supplied; production deployment pending
 - [ ] Security hardening
 - [ ] Performance testing
@@ -109,3 +111,12 @@ metric observation ingestion, historical statistical anomaly detection,
 rule-based triage recommendations and alert promotion. The original extended
 roadmap remains the plan for production hardening and integration; see
 [mvp.md](mvp.md) for the implementation boundaries and setup commands.
+
+## Live operations increment
+
+See [live operations](live-operations.md) for setup and boundaries, and
+[production AWS plan](production-aws.md) for remaining launch gates.
+
+## Notification increment
+
+See [notifications](notifications.md) for inbox, delivery routing, retries and remaining launch gates.
