@@ -1,6 +1,5 @@
 """Authenticated metric ingestion, anomaly alerts and incident promotion."""
 
-from dataclasses import asdict
 from uuid import UUID
 
 from app.api.dependencies.current_user import CurrentUserDatabaseDependency
@@ -13,12 +12,12 @@ from app.api.v1.endpoints.incidents import (
     no_store,
 )
 from app.core.exception_handlers import NO_STORE_HEADERS
-from app.models.incident import Incident, Service
+from app.models.incident import Incident
 from app.models.metric import MetricSample
 from app.repositories.incident import IncidentRepository
 from app.schemas.incident import IncidentResponse
 from app.schemas.metric import MetricCreate, MetricResponse, MetricType
-from app.services.anomaly import assess
+from app.services.telemetry import ingest_locked, lock_service
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 
@@ -69,39 +68,10 @@ async def record_metric(
     context: Create,
     session: CurrentUserDatabaseDependency,
 ):
-    # Serialize ingestion for each service so the historical baseline excludes
-    # the current sample and reflects previously committed observations.
-    service = await session.scalar(
-        select(Service)
-        .where(
-            Service.organization_id == context.organization_id, Service.id == service_id
-        )
-        .with_for_update()
-    )
+    service = await lock_service(session, context.organization_id, service_id)
     if service is None:
         raise missing()
-    historical = list(
-        await session.scalars(
-            select(MetricSample.value)
-            .where(
-                MetricSample.organization_id == context.organization_id,
-                MetricSample.service_id == service_id,
-                MetricSample.metric == body.metric,
-                MetricSample.is_anomaly.is_(False),
-            )
-            .order_by(MetricSample.created_at.desc(), MetricSample.id.desc())
-            .limit(20)
-        )
-    )
-    sample = MetricSample(
-        organization_id=context.organization_id,
-        service_id=service_id,
-        **body.model_dump(),
-        **asdict(assess(body.metric, body.value, historical)),
-    )
-    session.add(sample)
-    await session.flush()
-    await session.refresh(sample)
+    sample = await ingest_locked(session, service, body)
     response = MetricResponse.model_validate(sample)
     await session.commit()
     return response
@@ -149,7 +119,7 @@ async def promote_alert(
     session.add(incident)
     await session.flush()
     sample.incident_id = incident.id
-    repo.event(incident, "created", f"Promoted from metric alert {sample.id}")
+    await repo.event(incident, "created", f"Promoted from metric alert {sample.id}")
     await session.refresh(incident)
     response = IncidentResponse.model_validate(incident)
     await session.commit()

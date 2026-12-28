@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from app.core.notification_config import parse_routes, valid_email
 from pydantic import (
     Field,
     SecretStr,
@@ -57,6 +58,34 @@ class Settings(BaseSettings):
         ge=1,
         le=30,
     )
+
+    # Optional operator-managed channels; defaults keep all delivery local.
+    notification_routes_json: SecretStr = SecretStr("{}")
+    notification_smtp_host: str = ""
+    notification_smtp_port: int = 587
+    notification_smtp_sender: str = ""
+    notification_smtp_username: SecretStr = SecretStr("")
+    notification_smtp_password: SecretStr = SecretStr("")
+
+    @field_validator("notification_smtp_port")
+    @classmethod
+    def validate_notification_port(cls, value: int) -> int:
+        if value not in (465, 587):
+            raise ValueError("SMTP port must be 465 or 587")
+        return value
+
+    @model_validator(mode="after")
+    def validate_notification_routes(self) -> "Settings":
+        routes = parse_routes(self.notification_routes_json.get_secret_value())
+        if any(route.email for route in routes.values()):
+            if not (
+                self.notification_smtp_host
+                and valid_email(self.notification_smtp_sender)
+                and self.notification_smtp_username.get_secret_value()
+                and self.notification_smtp_password.get_secret_value()
+            ):
+                raise ValueError("Email routes require a TLS SMTP configuration")
+        return self
 
     # Pydantic settings configuration
     model_config = SettingsConfigDict(

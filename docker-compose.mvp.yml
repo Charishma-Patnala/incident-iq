@@ -7,8 +7,44 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in your local environment}
       APP_ENV: development
       DEBUG: "false"
+      NOTIFICATION_ROUTES_JSON: ${NOTIFICATION_ROUTES_JSON:-}
+      NOTIFICATION_SMTP_HOST: ${NOTIFICATION_SMTP_HOST:-}
+      NOTIFICATION_SMTP_PORT: ${NOTIFICATION_SMTP_PORT:-587}
+      NOTIFICATION_SMTP_SENDER: ${NOTIFICATION_SMTP_SENDER:-}
+      NOTIFICATION_SMTP_USERNAME: ${NOTIFICATION_SMTP_USERNAME:-}
+      NOTIFICATION_SMTP_PASSWORD: ${NOTIFICATION_SMTP_PASSWORD:-}
     ports:
       - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  worker:
+    build: .
+    profiles: ["worker"]
+    command: ["python", "-m", "app.worker"]
+    environment:
+      DATABASE_URL: ${CONTAINER_DATABASE_URL:?Set CONTAINER_DATABASE_URL in your local environment}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in your local environment}
+      APP_ENV: development
+      DEBUG: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  notification-worker:
+    build: .
+    profiles: ["notifications"]
+    command: ["python", "-m", "app.notification_worker"]
+    environment:
+      DATABASE_URL: ${CONTAINER_DATABASE_URL:?Set CONTAINER_DATABASE_URL in your local environment}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in your local environment}
+      APP_ENV: development
+      DEBUG: "false"
+      NOTIFICATION_ROUTES_JSON: ${NOTIFICATION_ROUTES_JSON:-}
+      NOTIFICATION_SMTP_HOST: ${NOTIFICATION_SMTP_HOST:-}
+      NOTIFICATION_SMTP_PORT: ${NOTIFICATION_SMTP_PORT:-587}
+      NOTIFICATION_SMTP_SENDER: ${NOTIFICATION_SMTP_SENDER:-}
+      NOTIFICATION_SMTP_USERNAME: ${NOTIFICATION_SMTP_USERNAME:-}
+      NOTIFICATION_SMTP_PASSWORD: ${NOTIFICATION_SMTP_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -41,6 +41,7 @@ class ServiceResponse(ResponseSchema):
     organization_id: UUID
     name: str
     description: str
+    auto_incidents: bool
     created_at: AwareDatetime
 
 
@@ -59,7 +60,8 @@ class IncidentResponse(ResponseSchema):
     description: str
     severity: Severity
     status: IncidentStatus
-    created_by: UUID
+    created_by: UUID | None
+    automation_metric: str | None
     assignee_id: UUID | None
     created_at: AwareDatetime
     updated_at: AwareDatetime
@@ -88,7 +90,7 @@ class NoteCreate(RequestSchema):
 class TimelineEvent(ResponseSchema):
     id: UUID
     incident_id: UUID
-    actor_id: UUID
+    actor_id: UUID | None
     action: str
     detail: str
     created_at: AwareDatetime
@@ -107,3 +109,7 @@ class Summary(ResponseSchema):
     resolved: int
     critical: int
     services: int
+
+
+class AutomationPolicy(RequestSchema):
+    auto_incidents: bool

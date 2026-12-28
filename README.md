@@ -502,3 +502,19 @@ boundaries, demo workflow, and outstanding production work. The API root remains
 unchanged; after the dashboard is built, open http://127.0.0.1:8000/dashboard/.
 
 The historical test counts above describe earlier checkpoints, not this release.
+
+## Live operations release
+
+The next release adds continuous HTTP monitoring, service-bound collector
+credentials, retry-safe telemetry, correlated alerts, a durable PostgreSQL
+background ML worker, opt-in automated incident creation and refreshing
+dashboard lists. See [live operations setup and demo](docs/live-operations.md).
+For the proposed AWS architecture and remaining production release gates, see
+[production deployment plan](docs/production-aws.md).
+
+## Notification and delivery release
+
+A live workspace inbox provides durable incident activity and private read
+receipts. New incident creation and status changes can be delivered by a
+separate notification worker to operator-approved Slack/email destinations.
+See [notification setup and verification](docs/notifications.md).

@@ -1,5 +1,7 @@
 # IncidentIQ — MVP setup and demo
 
+Historical MVP documentation: for the current release, see [live operations](live-operations.md).
+
 This release builds on the existing authentication and tenant isolation
 implementation. It does not replace your local Git history or your .env file.
 
