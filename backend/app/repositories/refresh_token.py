@@ -5,6 +5,7 @@ from uuid import UUID
 
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
+from app.repositories.exceptions import InvalidTokenReplacementError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -88,6 +89,22 @@ class RefreshTokenRepository:
         revoked_at: datetime,
     ) -> None:
         """Mark the original credential as rotated."""
+        if token.id == replacement_id or token.revoked_at is not None:
+            raise InvalidTokenReplacementError()
+
+        replacement = await self._session.scalar(
+            select(RefreshToken)
+            .where(
+                RefreshToken.id == replacement_id,
+                RefreshToken.user_id == token.user_id,
+                RefreshToken.family_id == token.family_id,
+                RefreshToken.revoked_at.is_(None),
+            )
+            .execution_options(populate_existing=True)
+        )
+        if replacement is None:
+            raise InvalidTokenReplacementError()
+
         token.revoked_at = revoked_at
         token.replaced_by_id = replacement_id
 

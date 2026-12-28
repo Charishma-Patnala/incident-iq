@@ -15,6 +15,10 @@ EXPECTED_TABLES = {
     "users",
     "organization_memberships",
     "refresh_tokens",
+    "services",
+    "incidents",
+    "incident_events",
+    "metric_samples",
 }
 
 
@@ -172,7 +176,7 @@ def main() -> None:
         expected_user = "incident_test"
 
     else:
-        database_url = settings.database_url
+        database_url = settings.database_url.get_secret_value()
 
         expected_database = "incidentiq"
         expected_user = "incident_admin"

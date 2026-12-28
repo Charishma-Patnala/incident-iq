@@ -38,9 +38,10 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
             return response
 
-        except Exception:
-            logger.exception(
+        except Exception as exc:
+            logger.error(
                 "request_failed",
+                exception_type=type(exc).__name__,
                 method=request.method,
                 path=request.url.path,
             )

@@ -1,0 +1,14 @@
+# Overlay for the existing development database, not a production deployment.
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: ${CONTAINER_DATABASE_URL:?Set CONTAINER_DATABASE_URL in your local environment}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in your local environment}
+      APP_ENV: development
+      DEBUG: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy

@@ -1,6 +1,7 @@
 """Safe HTTP exception handling for IncidentIQ."""
 
 import structlog
+from app.security.exceptions import TenantIsolationError
 from fastapi import Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -50,18 +51,29 @@ async def internal_server_error_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
-    """Prevent unexpected exceptions from exposing internal details."""
+    """Return a sanitized error with the original request identifier."""
 
     logger.error(
         "unhandled_application_error",
         exception_type=type(exc).__name__,
     )
 
-    return authentication_error_response(
+    response = authentication_error_response(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         code="INTERNAL_SERVER_ERROR",
         message="An unexpected error occurred",
     )
+
+    request_id = getattr(
+        getattr(request, "state", None),
+        "request_id",
+        None,
+    )
+
+    if isinstance(request_id, str):
+        response.headers["X-Request-ID"] = request_id
+
+    return response
 
 
 class AccessAuthenticationError(Exception):
@@ -105,4 +117,28 @@ async def authorization_exception_handler(
         status_code=status.HTTP_403_FORBIDDEN,
         code="INSUFFICIENT_PERMISSIONS",
         message="You do not have permission to perform this action",
+    )
+
+
+async def tenant_isolation_exception_handler(
+    request: Request,
+    exc: TenantIsolationError,
+) -> JSONResponse:
+    """Handle unexpected violations of the tenant security boundary.
+
+    Record a dedicated security event without exposing tenant
+    identifiers, credentials, resource data, or exception details.
+
+    Preserve the generic public internal server error contract.
+    """
+
+    logger.error(
+        "tenant_isolation_violation",
+        exception_type=type(exc).__name__,
+    )
+
+    return authentication_error_response(
+        status_code=500,
+        code="INTERNAL_SERVER_ERROR",
+        message="An unexpected error occurred",
     )

@@ -32,8 +32,8 @@ async def readiness_check():
             "database": "connected",
         }
 
-    except Exception:
-        logger.exception("database_readiness_failed")
+    except Exception as exc:
+        logger.error("database_readiness_failed", exception_type=type(exc).__name__)
 
         return JSONResponse(
             status_code=503,

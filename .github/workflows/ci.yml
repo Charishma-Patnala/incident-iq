@@ -1,0 +1,56 @@
+name: IncidentIQ CI
+on:
+  push:
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql+asyncpg://incident_dev:ci-dev-password@127.0.0.1:5432/incidentiq
+      TEST_DATABASE_URL: postgresql+asyncpg://incident_test:ci-test-password@127.0.0.1:5432/incidentiq_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install -r backend/requirements.txt
+      - name: Provision ephemeral isolated databases
+        env:
+          PGPASSWORD: ci-only-password
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE incident_dev LOGIN PASSWORD 'ci-dev-password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE ROLE incident_test LOGIN PASSWORD 'ci-test-password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE DATABASE incidentiq OWNER incident_dev;
+          CREATE DATABASE incidentiq_test OWNER incident_test;
+          REVOKE CONNECT ON DATABASE incidentiq FROM PUBLIC;
+          REVOKE CONNECT ON DATABASE incidentiq_test FROM PUBLIC;
+          GRANT CONNECT ON DATABASE incidentiq TO incident_dev;
+          GRANT CONNECT ON DATABASE incidentiq_test TO incident_test;
+          SQL
+          echo "JWT_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_hex(32))')" >> "$GITHUB_ENV"
+      - run: python scripts/prepare_test_database.py
+      - run: python -m ruff check backend scripts
+      - run: python -m ruff format --check backend
+      - run: python -m pytest backend/tests -q -o addopts=
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend

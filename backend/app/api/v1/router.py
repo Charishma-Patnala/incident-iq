@@ -1,4 +1,11 @@
-from app.api.v1.endpoints import auth, health, organizations
+from app.api.v1.endpoints import (
+    auth,
+    health,
+    incidents,
+    metrics,
+    organizations,
+    workspaces,
+)
 from fastapi import APIRouter
 
 api_router = APIRouter()
@@ -17,3 +24,8 @@ api_router.include_router(
     organizations.router,
     prefix="/organizations",
 )
+
+api_router.include_router(workspaces.router, prefix="/organizations")
+api_router.include_router(incidents.router, prefix="/organizations")
+
+api_router.include_router(metrics.router, prefix="/organizations")

@@ -11,12 +11,11 @@ from app.core.exception_handlers import (
     NO_STORE_HEADERS,
     AuthorizationError,
 )
-from app.models.organization import Organization
+from app.repositories.organization import OrganizationRepository
 from app.schemas.organization import OrganizationResponse
 from app.security.authorization import AuthorizationContext
 from app.security.permissions import Permission
 from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy import select
 
 router = APIRouter(tags=["Organizations"])
 
@@ -73,16 +72,12 @@ async def get_organization(
     session: CurrentUserDatabaseDependency,
 ) -> OrganizationResponse:
     """Retrieve an organization within the verified tenant scope."""
-
-    statement = (
-        select(Organization)
-        .where(Organization.id == context.organization_id)
-        .execution_options(populate_existing=True)
+    repository = OrganizationRepository(
+        session=session,
+        context=context,
     )
 
-    result = await session.execute(statement)
-
-    organization = result.scalar_one_or_none()
+    organization = await repository.get_current()
 
     if organization is None:
         raise AuthorizationError()

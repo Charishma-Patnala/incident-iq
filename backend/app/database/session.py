@@ -38,7 +38,7 @@ def create_session_factory(
 
 
 # Default development database engine
-engine = create_database_engine(settings.database_url)
+engine = create_database_engine(settings.database_url.get_secret_value())
 
 
 # Default application session factory

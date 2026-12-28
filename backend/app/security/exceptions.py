@@ -44,3 +44,10 @@ class RefreshTokenReuseError(RefreshTokenError):
 
 class InactiveRefreshUserError(RefreshTokenError):
     """The refresh token belongs to an unavailable user."""
+
+
+class TenantIsolationError(SecurityError):
+    """Raised when a tenant security boundary cannot be enforced."""
+
+    def __init__(self) -> None:
+        super().__init__("Tenant isolation validation failed")

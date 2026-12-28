@@ -6,9 +6,8 @@ Enterprise-Grade Intelligent Incident Management Platform
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 ![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED)
-![Tests](https://img.shields.io/badge/Tests-1868%20Passed-brightgreen)
-![Coverage](https://img.shields.io/badge/Coverage-98.25%25-green)
-![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+![Tests](https://img.shields.io/badge/Tests-3608%20Passed-brightgreen)
+![Status](https://img.shields.io/badge/Status-MVP%20Implemented-blue)
 
 ## Overview
 
@@ -58,6 +57,10 @@ centralized incident management platform.
 - Refresh token rotation, replay detection and logout.
 - Authenticated user profile retrieval.
 - Organization-scoped RBAC and protected organization retrieval.
+- Organization onboarding, service registration and team member addition.
+- Tenant-scoped incident lifecycle, assignment, severity and timeline.
+- Historical metric anomaly alerts and manual promotion to incidents.
+- React dashboard with real API integration.
 
 ## Technology Stack
 
@@ -296,8 +299,8 @@ python -m ruff format backend
 - Sanitized authentication and authorization errors.
 - Dedicated test database and restricted test role.
 
-Resource-level tenant isolation and additional production security
-hardening remain planned work.
+Tenant-scoped incident and metric queries are implemented; database-level
+row security and additional production security hardening remain planned work.
 
 ## Documentation
 
@@ -321,10 +324,11 @@ hardening remain planned work.
 
 Phase 1: Backend Foundation — completed.
 
-Phase 2: Authentication and Authorization — in progress. Authentication
-and organization-scoped RBAC are implemented. Resource-level tenant
-isolation, incident management, monitoring, alerting and intelligent
-anomaly detection remain planned capabilities.
+Phase 2: Authentication and organization-scoped authorization implemented.
+
+Core MVP incident management, metric observations, statistical anomaly alerts
+and the React dashboard are implemented. Production hardening, automated
+telemetry collection and advanced observability remain planned.
 
 ## Author
 
@@ -484,3 +488,17 @@ isolation remains a separate development step.
 No new database migrations or dependencies are required.
 
 Detailed documentation: [Organization-Scoped RBAC Authorization](docs/rbac-authorization.md).
+
+## Working IncidentIQ MVP
+
+The incident management release adds organization onboarding, tenant-owned
+service registration, incident status/severity/assignee management, timeline
+notes, response suggestions, metric observations, statistical anomaly alerts
+and one-click incident promotion. A React dashboard connects to the actual
+FastAPI endpoints.
+
+See **[MVP setup and demo](docs/mvp.md)** for the exact startup steps, security
+boundaries, demo workflow, and outstanding production work. The API root remains
+unchanged; after the dashboard is built, open http://127.0.0.1:8000/dashboard/.
+
+The historical test counts above describe earlier checkpoints, not this release.

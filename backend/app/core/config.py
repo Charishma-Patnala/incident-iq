@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # Database configuration
-    database_url: str
+    database_url: SecretStr
 
     test_database_url: SecretStr | None = None
 
@@ -106,7 +106,7 @@ class Settings(BaseSettings):
             return self
 
         try:
-            development_url = make_url(self.database_url)
+            development_url = make_url(self.database_url.get_secret_value())
 
             test_url = make_url(self.test_database_url.get_secret_value())
 
